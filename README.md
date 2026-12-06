@@ -1,3 +1,5 @@
+> **WIP — P0 acceptance in progress.** One P0 API gap remains: `Idempotency-Key` is not implemented. See [ACCEPTANCE-RESULT.md](ACCEPTANCE-RESULT.md) for the full gate status. Do not treat v0.1.0 as complete until it is closed.
+
 # go-tanstack-starter
 
 A lightweight, open-source web starter where **one Go binary exposes one port**: Laravel Go for the JSON API, a TanStack Start SPA served from embedded static files, and PostgreSQL by default.
@@ -51,11 +53,11 @@ cp -R web/dist/client dist/client   # -> root-level dist/client for Go embed
 GOTOOLCHAIN=auto go build           # -> one binary containing the SPA
 ```
 
-`make build`, the `Dockerfile`, and CI all run this exact sequence. `go.mod` declares `go 1.27.0`; **every Go command needs `GOTOOLCHAIN=auto`** so older local toolchains download the declared one.
+`make build`, the `Dockerfile`, and CI all run this exact sequence. `go.mod` declares `go 1.27.4`; **every Go command needs `GOTOOLCHAIN=auto`** so older local toolchains download the declared one. Earlier 1.27.x patches had stdlib security advisories; 1.27.4 was chosen so `govulncheck` is clean.
 
 ## Prerequisites
 
-- Go 1.26+ with `GOTOOLCHAIN=auto` (downloads Go 1.27.0 on first use)
+- Go 1.26+ with `GOTOOLCHAIN=auto` (downloads Go 1.27.4 on first use)
 - Node 24, pnpm 11
 - Docker 29 / Compose v2 (only for the container workflow)
 - The `laravel` CLI is **not** required and is not used — development is `go run` + `pnpm dev`
@@ -238,7 +240,7 @@ SSR is **not enabled**. The default is a pure static SPA. If SSR is wanted later
 
 - `go.laravel.com v0.1.1` is a **0.x beta** (released 2026-12-02). APIs, config keys, and CLI behavior may change between minor versions. It is pinned in `go.mod`; upgrades are explicit — read the framework's `UPGRADE.md`, bump the version deliberately, and run the full test suite. Do not float on `latest`.
 - The framework's default frontend is Inertia + Vite Plus. This template deliberately does not use it; it uses TanStack Start SPA + Rsbuild and Go JSON routes, so framework frontend docs do not apply verbatim.
-- Go 1.27.0 is fetched by `GOTOOLCHAIN=auto`; the first build on a machine with Go 1.26 needs network access.
+- Go 1.27.4 is fetched by `GOTOOLCHAIN=auto`; the first build on a machine with Go 1.26 needs network access.
 
 ## Known tradeoffs
 

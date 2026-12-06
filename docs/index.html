@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>go-tanstack-starter — one binary, one port</title>
+<meta name="description" content="Engineering datasheet for go-tanstack-starter: one Go binary, one public port, pinned versions, measured gates, and a bun-based quickstart.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="sheet">
+
+  <header class="masthead">
+    <a class="wordmark" href="https://github.com/czn574775237/go-tanstack-starter">go-tanstack-starter</a>
+    <div class="masthead-meta"><span>v0.1.0</span><span>MIT</span></div>
+  </header>
+
+  <main id="main">
+    <div class="title-row">
+      <h1>One binary.<br>One public port.</h1>
+      <dl class="doc-meta">
+        <div><dt>DOCUMENT</dt><dd>GS-001 / DATASHEET</dd></div>
+        <div><dt>RELEASE</dt><dd>v0.1.0</dd></div>
+        <div><dt>SOURCE</dt><dd>github.com/czn574775237</dd></div>
+      </dl>
+    </div>
+
+    <div class="datasheet">
+      <section class="signal" aria-labelledby="fig-label">
+        <div class="region-head"><span id="fig-label">FIG. 01 / SIGNAL PATH</span><span>ONE PROCESS, ONE LISTENER</span></div>
+
+        <figure class="diagram">
+          <svg class="diagram-wide" viewBox="0 0 780 470" role="img" aria-labelledby="diagram-title diagram-desc">
+            <title id="diagram-title">Single-port signal path</title>
+            <desc id="diagram-desc">A browser reaches one public port on one Go binary. The binary routes to an embedded SPA, PostgreSQL, and an optional OTLP exporter. The active browser-to-SPA route is marked in cyan.</desc>
+            <defs>
+              <pattern id="paper-grid" width="26" height="26" patternUnits="userSpaceOnUse">
+                <path d="M26 0H0V26" fill="none" stroke="#d9dfdc" stroke-width="0.6"/>
+              </pattern>
+              <marker id="arrow-ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M0 0L8 4L0 8Z" fill="#162224"/>
+              </marker>
+              <marker id="arrow-live" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M0 0L8 4L0 8Z" fill="#006a75"/>
+              </marker>
+            </defs>
+
+            <rect x="0.5" y="0.5" width="779" height="469" fill="url(#paper-grid)" stroke="#b9c3c2"/>
+            <text x="14" y="20" class="svg-coord">Y0</text>
+            <text x="14" y="456" class="svg-coord">Y4</text>
+            <text x="726" y="20" class="svg-coord">X4</text>
+
+            <path class="svg-guide" d="M208 56V414M562 56V414"/>
+            <path class="svg-guide" d="M28 414H752"/>
+
+            <!-- client -->
+            <rect x="28" y="205" width="160" height="78" class="svg-box"/>
+            <text x="42" y="230" class="svg-title">BROWSER</text>
+            <text x="42" y="252" class="svg-note">HTTP client</text>
+            <text x="42" y="271" class="svg-note">GET /up · /api/*</text>
+
+            <!-- public port gate -->
+            <text x="208" y="150" class="svg-coord svg-center">ONE PUBLIC PORT</text>
+            <text x="208" y="167" class="svg-value svg-center">:8080 DEFAULT</text>
+            <path class="svg-guide-strong" d="M208 185V415"/>
+
+            <!-- process -->
+            <rect x="248" y="130" width="236" height="230" class="svg-box svg-box-strong"/>
+            <text x="264" y="158" class="svg-title">ONE GO BINARY</text>
+            <path class="svg-hair" d="M248 178H484M248 244H484M248 308H484"/>
+            <text x="264" y="205" class="svg-value">HTTP ROUTER</text>
+            <text x="264" y="225" class="svg-note">/up · /api/v1/* · /*</text>
+            <text x="264" y="271" class="svg-value">LARAVEL GO v0.1.1</text>
+            <text x="264" y="291" class="svg-note">JSON API · 0.x beta</text>
+            <text x="264" y="334" class="svg-value">go:embed</text>
+            <text x="264" y="354" class="svg-note">web/dist/client</text>
+
+            <!-- dependencies -->
+            <rect x="580" y="80" width="176" height="72" class="svg-box svg-box-live"/>
+            <text x="594" y="105" class="svg-title">EMBEDDED SPA</text>
+            <text x="594" y="127" class="svg-note">TanStack Start</text>
+            <text x="594" y="144" class="svg-note">SPA fallback</text>
+
+            <rect x="580" y="205" width="176" height="72" class="svg-box"/>
+            <text x="594" y="230" class="svg-title">POSTGRESQL</text>
+            <text x="594" y="252" class="svg-note">default datastore</text>
+            <text x="594" y="269" class="svg-note">compose :5432</text>
+
+            <rect x="580" y="330" width="176" height="72" class="svg-box svg-box-dashed"/>
+            <text x="594" y="355" class="svg-title">OTLP / JAEGER</text>
+            <text x="594" y="377" class="svg-note">optional exporter</text>
+            <text x="594" y="394" class="svg-note">off by default</text>
+
+            <!-- routes -->
+            <path class="svg-route-live" d="M188 244H248M484 244H520V116H580"/>
+            <path class="svg-route" d="M484 286H548V241H580" marker-end="url(#arrow-ink)"/>
+            <path class="svg-route svg-route-optional" d="M484 320H560V366H580" marker-end="url(#arrow-ink)"/>
+            <text x="524" y="234" class="svg-live-label">LIVE</text>
+            <text x="500" y="280" class="svg-note">/api/v1/*</text>
+            <text x="500" y="348" class="svg-note">traces</text>
+
+            <text x="28" y="438" class="svg-coord">A / CLIENT</text>
+            <text x="224" y="438" class="svg-coord">B / PROCESS</text>
+            <text x="578" y="438" class="svg-coord">C / DEPENDENCIES</text>
+          </svg>
+
+          <svg class="diagram-compact" viewBox="0 0 360 520" role="img" aria-labelledby="diagram-compact-title">
+            <title id="diagram-compact-title">Single-port signal path, compact view</title>
+            <desc>A browser reaches one public port on one Go binary; the binary routes to an embedded SPA, PostgreSQL, and an optional OTLP exporter.</desc>
+            <defs>
+              <pattern id="paper-grid-compact" width="26" height="26" patternUnits="userSpaceOnUse">
+                <path d="M26 0H0V26" fill="none" stroke="#d9dfdc" stroke-width="0.6"/>
+              </pattern>
+              <marker id="arrow-ink-compact" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M0 0L8 4L0 8Z" fill="#162224"/>
+              </marker>
+              <marker id="arrow-live-compact" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M0 0L8 4L0 8Z" fill="#006a75"/>
+              </marker>
+            </defs>
+            <rect x="0.5" y="0.5" width="359" height="519" fill="url(#paper-grid-compact)" stroke="#b9c3c2"/>
+
+            <rect x="18" y="18" width="324" height="64" class="svg-box"/>
+            <text x="32" y="44" class="svg-title">BROWSER</text>
+            <text x="32" y="66" class="svg-note">GET /up · /api/v1/*</text>
+
+            <path class="svg-route-live" d="M180 82V126" marker-end="url(#arrow-live-compact)"/>
+            <text x="180" y="108" class="svg-live-label svg-center">ONE PUBLIC PORT · :8080</text>
+
+            <rect x="18" y="130" width="324" height="152" class="svg-box svg-box-strong"/>
+            <text x="32" y="158" class="svg-title">ONE GO BINARY</text>
+            <path class="svg-hair" d="M18 176H342M18 246H342"/>
+            <text x="32" y="204" class="svg-value">HTTP ROUTER</text>
+            <text x="32" y="224" class="svg-note">/up · /api/v1/* · SPA fallback</text>
+            <text x="32" y="270" class="svg-value">LARAVEL GO v0.1.1</text>
+            <text x="32" y="290" class="svg-note">JSON API · go:embed SPA</text>
+
+            <path class="svg-route-live" d="M180 282V326" marker-end="url(#arrow-live-compact)"/>
+            <rect x="18" y="330" width="324" height="56" class="svg-box svg-box-live"/>
+            <text x="32" y="354" class="svg-title">EMBEDDED SPA</text>
+            <text x="32" y="374" class="svg-note">TanStack Start · SPA fallback</text>
+
+            <path class="svg-route" d="M18 358H8V416H18" marker-end="url(#arrow-ink-compact)"/>
+            <rect x="18" y="392" width="324" height="48" class="svg-box"/>
+            <text x="32" y="412" class="svg-title">POSTGRESQL</text>
+            <text x="32" y="431" class="svg-note">default datastore</text>
+
+            <path class="svg-route svg-route-optional" d="M18 398H4V482H18" marker-end="url(#arrow-ink-compact)"/>
+            <rect x="18" y="458" width="324" height="48" class="svg-box svg-box-dashed"/>
+            <text x="32" y="478" class="svg-title">OTLP / JAEGER</text>
+            <text x="32" y="497" class="svg-note">optional exporter · off by default</text>
+          </svg>
+        </figure>
+
+        <div class="figure-notes">
+          <span>A–B: one listener, no public Node process</span>
+          <span>B–C: embed + API + optional trace</span>
+        </div>
+      </section>
+
+      <aside class="spec" aria-labelledby="spec-label">
+        <div class="region-head"><span id="spec-label">SPECIFICATION</span><span>v0.1.0</span></div>
+        <table class="spec-table">
+          <tbody>
+            <tr><th scope="row">Go toolchain</th><td>1.27.4 <span class="inline-note">pinned</span></td></tr>
+            <tr><th scope="row">Framework</th><td>Laravel Go v0.1.1 <span class="inline-note">0.x beta</span></td></tr>
+            <tr><th scope="row">Database</th><td>PostgreSQL <span class="inline-note">default</span></td></tr>
+            <tr><th scope="row">Process model</th><td>One binary · one port</td></tr>
+            <tr><th scope="row">Frontend</th><td>TanStack Start SPA, embedded</td></tr>
+            <tr><th scope="row">Test coverage</th><td>80.5% <span class="inline-note">total</span></td></tr>
+          </tbody>
+        </table>
+        <p class="spec-foot">Bun 1.4.4 · <code>GOTOOLCHAIN=auto</code> on every Go command</p>
+        <div class="actions">
+          <a class="btn-primary" href="#quickstart">Quickstart
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 9h13M10 4l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          </a>
+          <a class="btn-secondary" href="#docs">Read the docs
+            <svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 9h13M10 4l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          </a>
+        </div>
+      </aside>
+    </div>
+
+    <section class="section" id="quickstart" aria-labelledby="quickstart-title">
+      <h2 id="quickstart-title">Five commands to one port</h2>
+      <div class="section-head"><span>QUICKSTART / LOCAL</span><span>BUN 1.4.4</span></div>
+      <div class="code-grid">
+        <div class="code-block">
+          <div class="code-bar">
+            <span>LOCAL DEVELOPMENT</span>
+            <button type="button" class="copy-btn" data-copy="code-local">Copy</button>
+          </div>
+          <pre id="code-local"><code>cp .env.example .env
+# set APP_KEY and JWT_SECRET in .env
+cd web &amp;&amp; bun install &amp;&amp; cd ..
+docker compose up -d postgres
+make migrate
+make dev</code></pre>
+          <p class="code-caption"><code>make dev</code> runs the Go API and <code>bun run dev</code> for the SPA. Web default: <code>http://localhost:5173</code>.</p>
+        </div>
+        <div class="code-block">
+          <div class="code-bar">
+            <span>DOCKER / SINGLE PORT</span>
+            <button type="button" class="copy-btn" data-copy="code-docker">Copy</button>
+          </div>
+          <pre id="code-docker"><code>cp .env.example .env
+# compose rewrites DATABASE_URL for postgres
+docker compose up --build
+curl -sS http://localhost:18080/up</code></pre>
+          <p class="code-caption">Traces are off by default. Enable with <code>OTEL_SDK_DISABLED=false</code>.</p>
+        </div>
+      </div>
+      <p class="section-source">Full prerequisites and beta notes: <a href="https://github.com/czn574775237/go-tanstack-starter/blob/main/README.md">README.md</a></p>
+    </section>
+
+    <section class="section" id="gates" aria-labelledby="gates-title">
+      <h2 id="gates-title">Claims backed by the build</h2>
+      <div class="section-head"><span>MEASURED GATES</span><span>CI / v0.1.0</span></div>
+      <table class="gate-table">
+        <tbody>
+          <tr><th scope="row">Race detector</th><td><code>go test -race ./...</code></td><td>PASS</td></tr>
+          <tr><th scope="row">Static checks</th><td><code>go vet ./...</code> · <code>bunx tsc --noEmit</code></td><td>PASS</td></tr>
+          <tr><th scope="row">Frontend audit</th><td><code>bun audit --audit-level=high</code></td><td>PASS</td></tr>
+          <tr><th scope="row">Vulnerability scan</th><td><code>govulncheck ./...</code></td><td>PASS</td></tr>
+          <tr><th scope="row">Secret scan</th><td><code>gitleaks</code></td><td>PASS</td></tr>
+          <tr><th scope="row">Coverage</th><td><code>go test -coverpkg=./...</code></td><td>80.5%</td></tr>
+        </tbody>
+      </table>
+      <p class="section-source">Evidence: <a href="https://github.com/czn574775237/go-tanstack-starter/actions/workflows/ci.yml">CI workflow</a> · <a href="https://github.com/czn574775237/go-tanstack-starter/blob/main/ACCEPTANCE-RESULT.md">acceptance results</a></p>
+    </section>
+
+    <section class="section" id="docs" aria-labelledby="docs-title">
+      <h2 id="docs-title">Read the docs</h2>
+      <div class="section-head"><span>DOCUMENT INDEX</span><span>MAIN BRANCH</span></div>
+      <ul class="doc-list">
+        <li><a href="https://github.com/czn574775237/go-tanstack-starter/blob/main/README.md"><span class="doc-name">README.md</span><span class="doc-desc">Overview, quickstart, routes, beta risks</span></a></li>
+        <li><a href="https://github.com/czn574775237/go-tanstack-starter/blob/main/API.md"><span class="doc-name">API.md</span><span class="doc-desc">Endpoint contract</span></a></li>
+        <li><a href="https://github.com/czn574775237/go-tanstack-starter/blob/main/DEPLOY.md"><span class="doc-name">DEPLOY.md</span><span class="doc-desc">Production deployment</span></a></li>
+        <li><a href="https://github.com/czn574775237/go-tanstack-starter/blob/main/SPEC.md"><span class="doc-name">SPEC.md</span><span class="doc-desc">Behavioral specification</span></a></li>
+        <li><a href="https://github.com/czn574775237/go-tanstack-starter/blob/main/ACCEPTANCE-RESULT.md"><span class="doc-name">ACCEPTANCE-RESULT.md</span><span class="doc-desc">Gate evidence and coverage</span></a></li>
+        <li><a href="https://github.com/czn574775237/go-tanstack-starter/blob/main/CHANGELOG.md"><span class="doc-name">CHANGELOG.md</span><span class="doc-desc">Release notes</span></a></li>
+      </ul>
+      <p class="section-source">Release: <a href="https://github.com/czn574775237/go-tanstack-starter/releases/tag/v0.1.0">v0.1.0 on GitHub</a> · License: <a href="https://github.com/czn574775237/go-tanstack-starter/blob/main/LICENSE">MIT</a></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>go-tanstack-starter / v0.1.0 / MIT</span>
+    <a href="https://github.com/czn574775237/go-tanstack-starter">Repository</a>
+    <a href="https://github.com/czn574775237/go-tanstack-starter/releases/tag/v0.1.0">v0.1.0 release</a>
+  </footer>
+</div>
+<script src="main.js" defer></script>
+</body>
+</html>

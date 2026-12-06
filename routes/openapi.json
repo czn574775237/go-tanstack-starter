@@ -1,0 +1,155 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "go-tanstack-starter API",
+    "version": "0.1.0",
+    "description": "Single-port JSON API served by the Go binary."
+  },
+  "servers": [{ "url": "/", "description": "Same origin as the SPA" }],
+  "paths": {
+    "/up": {
+      "get": {
+        "operationId": "health",
+        "summary": "Liveness probe",
+        "responses": { "200": { "description": "Application is running" } }
+      }
+    },
+    "/ready": {
+      "get": {
+        "operationId": "ready",
+        "summary": "Readiness probe (database connectivity)",
+        "responses": {
+          "200": { "description": "Ready" },
+          "503": { "description": "Not ready" }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Credentials" } } }
+        },
+        "responses": {
+          "200": { "description": "Access token; refresh token in an httpOnly cookie", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Tokens" } } } },
+          "422": { "description": "Validation failed", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } },
+          "401": { "description": "Invalid credentials", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "refresh",
+        "summary": "Rotate the httpOnly refresh cookie",
+        "responses": {
+          "200": { "description": "Rotated tokens", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Tokens" } } } },
+          "401": { "description": "Invalid refresh token", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "summary": "Revoke the refresh token and clear the cookie",
+        "responses": { "200": { "description": "Logged out" } }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "me",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Current user" },
+          "401": { "description": "Unauthenticated", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "meAlias",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Alias of /api/v1/auth/me" }, "401": { "description": "Unauthenticated" } }
+      }
+    },
+    "/api/v1/posts": {
+      "get": {
+        "operationId": "postsIndex",
+        "parameters": [{ "$ref": "#/components/parameters/Page" }, { "$ref": "#/components/parameters/PerPage" }],
+        "responses": { "200": { "description": "Paginated posts with eager-loaded author" } }
+      },
+      "post": {
+        "operationId": "postsStore",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "201": { "description": "Created" }, "422": { "description": "Validation failed" } }
+      }
+    },
+    "/api/v1/posts/count": {
+      "get": {
+        "operationId": "postsCount",
+        "responses": { "200": { "description": "Cache-aside post count" } }
+      }
+    },
+    "/api/v1/uploads": {
+      "post": {
+        "operationId": "upload",
+        "requestBody": { "content": { "multipart/form-data": { "schema": { "type": "object", "properties": { "file": { "type": "string", "format": "binary" } }, "required": ["file"] } } } },
+        "responses": { "200": { "description": "Stored file path" }, "422": { "description": "Invalid file" } }
+      }
+    },
+    "/api/v1/jobs/demo": {
+      "post": {
+        "operationId": "dispatchDemo",
+        "responses": { "200": { "description": "Chain and batch IDs" } }
+      }
+    },
+    "/api/v1/notifications/background": {
+      "post": {
+        "operationId": "backgroundNotify",
+        "responses": { "200": { "description": "Background work started" } }
+      }
+    },
+    "/api/v1/admin/metrics": {
+      "get": { "operationId": "adminMetrics", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "Measured request metrics" }, "401": { "description": "Unauthenticated" }, "403": { "description": "Forbidden" } } }
+    },
+    "/api/v1/admin/users": {
+      "get": { "operationId": "adminUsers", "security": [{ "bearerAuth": [] }], "parameters": [{ "$ref": "#/components/parameters/Page" }, { "$ref": "#/components/parameters/PerPage" }], "responses": { "200": { "description": "Paginated users" }, "403": { "description": "Forbidden" } } }
+    },
+    "/api/v1/admin/jobs": {
+      "get": { "operationId": "adminJobs", "security": [{ "bearerAuth": [] }], "parameters": [{ "$ref": "#/components/parameters/Page" }, { "$ref": "#/components/parameters/PerPage" }], "responses": { "200": { "description": "Paginated queued jobs" }, "403": { "description": "Forbidden" } } }
+    },
+    "/api/v1/admin/jobs/failed": {
+      "get": { "operationId": "adminFailedJobs", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "Failed jobs" }, "403": { "description": "Forbidden" } } }
+    },
+    "/api/v1/admin/workflows": {
+      "get": { "operationId": "adminWorkflows", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "Workflow runs" }, "403": { "description": "Forbidden" } } }
+    },
+    "/api/v1/admin/flags": {
+      "get": { "operationId": "adminFlags", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "Feature flags" }, "403": { "description": "Forbidden" } } }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } },
+    "parameters": {
+      "Page": { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+      "PerPage": { "name": "per_page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }
+    },
+    "schemas": {
+      "Credentials": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string", "format": "email" }, "password": { "type": "string", "minLength": 8 } } },
+      "Tokens": { "type": "object", "properties": { "data": { "type": "object", "properties": { "access_token": { "type": "string" }, "token_type": { "const": "Bearer" }, "expires_in": { "type": "integer" } } } } },
+      "Problem": {
+        "type": "object",
+        "required": ["type", "title", "status", "detail", "instance"],
+        "properties": {
+          "type": { "type": "string", "format": "uri" },
+          "title": { "type": "string" },
+          "status": { "type": "integer" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string" },
+          "errors": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" }, "message": { "type": "string" } } } },
+          "error": { "type": "object", "description": "Beta compatibility with the typed frontend client", "properties": { "code": { "type": "string" }, "message": { "type": "string" } } }
+        }
+      }
+    }
+  }
+}

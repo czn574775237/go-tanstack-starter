@@ -27,6 +27,7 @@
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Credentials" } } }
@@ -34,17 +35,20 @@
         "responses": {
           "200": { "description": "Access token; refresh token in an httpOnly cookie", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Tokens" } } } },
           "422": { "description": "Validation failed", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } },
-          "401": { "description": "Invalid credentials", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+          "401": { "description": "Invalid credentials", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } },
+          "409": { "$ref": "#/components/responses/IdempotencyConflict" }
         }
       }
     },
     "/api/v1/auth/refresh": {
       "post": {
         "operationId": "refresh",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
         "summary": "Rotate the httpOnly refresh cookie",
         "responses": {
           "200": { "description": "Rotated tokens", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Tokens" } } } },
-          "401": { "description": "Invalid refresh token", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+          "401": { "description": "Invalid refresh token", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } },
+          "409": { "$ref": "#/components/responses/IdempotencyConflict" }
         }
       }
     },
@@ -52,7 +56,8 @@
       "post": {
         "operationId": "logout",
         "summary": "Revoke the refresh token and clear the cookie",
-        "responses": { "200": { "description": "Logged out" } }
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "responses": { "200": { "description": "Logged out" }, "409": { "$ref": "#/components/responses/IdempotencyConflict" } }
       }
     },
     "/api/v1/auth/me": {
@@ -81,7 +86,8 @@
       "post": {
         "operationId": "postsStore",
         "security": [{ "bearerAuth": [] }],
-        "responses": { "201": { "description": "Created" }, "422": { "description": "Validation failed" } }
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "responses": { "201": { "description": "Created" }, "422": { "description": "Validation failed" }, "409": { "$ref": "#/components/responses/IdempotencyConflict" } }
       }
     },
     "/api/v1/posts/count": {
@@ -94,19 +100,22 @@
       "post": {
         "operationId": "upload",
         "requestBody": { "content": { "multipart/form-data": { "schema": { "type": "object", "properties": { "file": { "type": "string", "format": "binary" } }, "required": ["file"] } } } },
-        "responses": { "200": { "description": "Stored file path" }, "422": { "description": "Invalid file" } }
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "responses": { "200": { "description": "Stored file path" }, "422": { "description": "Invalid file" }, "409": { "$ref": "#/components/responses/IdempotencyConflict" } }
       }
     },
     "/api/v1/jobs/demo": {
       "post": {
         "operationId": "dispatchDemo",
-        "responses": { "200": { "description": "Chain and batch IDs" } }
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "responses": { "200": { "description": "Chain and batch IDs" }, "409": { "$ref": "#/components/responses/IdempotencyConflict" } }
       }
     },
     "/api/v1/notifications/background": {
       "post": {
         "operationId": "backgroundNotify",
-        "responses": { "200": { "description": "Background work started" } }
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "responses": { "200": { "description": "Background work started" }, "409": { "$ref": "#/components/responses/IdempotencyConflict" } }
       }
     },
     "/api/v1/admin/metrics": {
@@ -132,7 +141,11 @@
     "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } },
     "parameters": {
       "Page": { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
-      "PerPage": { "name": "per_page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }
+      "PerPage": { "name": "per_page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
+      "IdempotencyKey": { "name": "Idempotency-Key", "in": "header", "required": false, "description": "Optional replay key for writes. Scope: authenticated user id (or IP), method, path, key.", "schema": { "type": "string", "maxLength": 128 } }
+    },
+    "responses": {
+      "IdempotencyConflict": { "description": "Key reused with a different body or still processing", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
     },
     "schemas": {
       "Credentials": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string", "format": "email" }, "password": { "type": "string", "minLength": 8 } } },

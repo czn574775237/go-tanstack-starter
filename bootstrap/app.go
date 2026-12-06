@@ -10,6 +10,7 @@ import (
 	"go-tanstack-starter.local/internal/api"
 	"go-tanstack-starter.local/internal/authx"
 	"go-tanstack-starter.local/internal/features"
+	"go-tanstack-starter.local/internal/idempotency"
 	"go-tanstack-starter.local/internal/jobs"
 	"go-tanstack-starter.local/internal/observability"
 	"go-tanstack-starter.local/internal/schedule"
@@ -65,6 +66,7 @@ func Options(client fs.FS) laravel.Options {
 			m.Global.Append(middleware.Throttle{
 				Limit: rate.Per(runtime.RatePerMinute, time.Minute), Bucket: "api",
 			})
+			m.Global.Append(idempotency.New(appconfig.IdempotencyTTL(env)))
 			origins := env.List("CORS_ALLOWED_ORIGINS")
 			if len(origins) == 0 {
 				origins = []string{cfg.App.URL}

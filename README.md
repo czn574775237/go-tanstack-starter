@@ -1,4 +1,4 @@
-> **WIP — P0 acceptance in progress.** One P0 API gap remains: `Idempotency-Key` is not implemented. See [ACCEPTANCE-RESULT.md](ACCEPTANCE-RESULT.md) for the full gate status. Do not treat v0.1.0 as complete until it is closed.
+> **v0.1.0** — P0 acceptance complete; see [ACCEPTANCE-RESULT.md](ACCEPTANCE-RESULT.md) for gate evidence and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 # go-tanstack-starter
 
@@ -127,7 +127,27 @@ curl -sS -i -X POST http://localhost:18080/api/v1/auth/logout -b cookies.txt -H 
 curl -sS http://localhost:18080/api/v1/admin/metrics -H "Authorization: Bearer $TOKEN" | jq .
 ```
 
-Success responses use the envelope `{"data": ...}`; failures use `{"error":{"code":"...","message":"...","fields":{...}}}`, with `fields` present on 422. The `// .access_token` fallback keeps the check usable if the login handler returns the token object unwrapped.
+Success responses use the envelope `{"data": ...}`. Failures are RFC 9457 `application/problem+json` (`type/title/status/detail/instance` + optional `errors[]`) with a legacy `error.code/message` object for the typed frontend client. The `// .access_token` fallback keeps the login check usable if the handler returns the token object unwrapped.
+
+## Idempotent writes
+
+`POST`, `PUT`, `PATCH`, and `DELETE` accept an optional `Idempotency-Key` header. The first request stores its fingerprint and result; a retry with the same key and body replays the stored status, headers, cookies, and body instead of running the handler again.
+
+```sh
+KEY=$(uuidgen)
+curl -sS -i -X POST http://localhost:18080/api/v1/posts \
+  -H 'Content-Type: application/json' -H "Idempotency-Key: $KEY" \
+  -d '{"title":"Hello","body":"World"}'
+# retry with the same key/body -> same body and status, plus Idempotency-Replayed: true
+```
+
+- Scope is `(authenticated user id, else client IP) + method + path + key`. Send a Bearer token to get user scope; guest/IP scope is shared by clients behind the same NAT.
+- The fingerprint is the canonical JSON body plus query string. Reusing a key with a different body returns `409` with `error.code=idempotency_key_conflict`.
+- Concurrency: a database unique index admits only one first request; the loser gets `409` immediately (no waiting). Retrying after the winner finishes replays its result.
+- TTL is `IDEMPOTENCY_TTL_HOURS` (default 24, counted from the first request). Expired rows are deleted lazily on each keyed write; no cron job is required.
+- Replay carries original headers and cookies but regenerates `X-Request-Id`/`X-Trace-Id`. 5xx and streamed responses are not stored, so the key can be retried.
+
+See [API.md](API.md#idempotency) for error codes and the full contract.
 
 ## Configuration & secrets
 
@@ -151,6 +171,7 @@ openssl rand -hex 32                           # JWT_SECRET (HS256 signing key)
 | OAuth | `GOOGLE_*`, `GITHUB_*`, `MICROSOFT_*`, `MICROSOFT_TENANT` | optional; register `<APP_URL>/auth/<provider>/callback` with each provider |
 | SSR (future) | `SSR_ENABLED`, `SSR_UPSTREAM` | template-level switches, not Laravel Go settings; see [SSR boundary](#ssr-boundary) |
 | Auth/ops | `JWT_TTL`, `REFRESH_TTL_SECONDS`, `BCRYPT_ROUNDS`, `DB_MAX_CONNECTIONS` | short access TTL, rotating refresh, bcrypt cost, pool size |
+| Idempotency | `IDEMPOTENCY_TTL_HOURS` | replay window in hours (default 24); expired rows are cleaned lazily on keyed writes |
 
 Startup validates required config; missing `APP_KEY`/`JWT_SECRET` in non-local environments should fail fast rather than fall back to a hardcoded secret.
 

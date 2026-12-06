@@ -22,6 +22,7 @@ var All = []db.Migration{
 	{Name: "2026_12_06_000005_create_job_tables", Run: queue.CreateTables},
 	{Name: "2026_12_06_000006_create_workflow_tables", Run: workflow.CreateTables},
 	{Name: "2026_12_06_000007_create_features_table", Run: feature.CreateTable},
+	{Name: "2026_12_06_000008_create_idempotency_keys_table", Run: createIdempotencyKeys},
 }
 
 func createUsers(ctx context.Context) error {
@@ -53,5 +54,26 @@ func createPosts(ctx context.Context) error {
 		table.String("title")
 		table.Text("body")
 		table.Timestamps()
+	})
+}
+
+// createIdempotencyKeys stores one result per (scope, method, path, key).
+// The unique index is what makes concurrent first requests safe: only one
+// insert can win, and the loser answers 409 instead of running the handler.
+func createIdempotencyKeys(ctx context.Context) error {
+	return schema.Create(ctx, "idempotency_keys", func(table *schema.Blueprint) {
+		table.ID()
+		table.String("key").Length(128)
+		table.String("method").Length(8)
+		table.String("path").Length(191)
+		table.String("user_id").Length(64)
+		table.String("request_hash").Length(64).Index()
+		table.Integer("status")
+		table.Text("response_headers")
+		table.Text("response_body")
+		table.String("state").Length(16)
+		table.Timestamp("created_at")
+		table.Timestamp("expires_at").Index()
+		table.Unique("user_id", "method", "path", "key")
 	})
 }

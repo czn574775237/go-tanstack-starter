@@ -46,6 +46,14 @@ func TTL(env *config.Env) time.Duration {
 	return time.Duration(seconds) * time.Second
 }
 
+// IdempotencyTTL returns how long a stored Idempotency-Key result may be
+// replayed. Invalid values record a startup problem and fall back to 24 hours.
+func IdempotencyTTL(env *config.Env) time.Duration {
+	hours := env.Value("IDEMPOTENCY_TTL_HOURS", 24, positive)
+
+	return time.Duration(hours) * time.Hour
+}
+
 // Port overrides the framework's SERVER_PORT when the deploy slice sets PORT,
 // which is the convention used by the Makefile and Docker image.
 func Port(env *config.Env, current int) int {

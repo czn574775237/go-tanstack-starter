@@ -54,6 +54,47 @@ function toRecord(value: unknown): Record<string, unknown> | null {
   return Object.fromEntries(Object.entries(value));
 }
 
+function text(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function fieldName(value: unknown): string | undefined {
+  const name = text(value);
+  if (!name) return undefined;
+  return (name.startsWith("/") ? name.split("/").filter(Boolean) : [name]).at(
+    -1,
+  );
+}
+
+function legacyFields(value: unknown): FieldErrors {
+  const fields: FieldErrors = {};
+  for (const [key, messages] of Object.entries(toRecord(value) ?? {})) {
+    const values = (Array.isArray(messages) ? messages : [messages])
+      .map(text)
+      .filter((message): message is string => Boolean(message));
+    if (values.length) fields[key] = values;
+  }
+  return fields;
+}
+
+/** RFC 9457 `errors[]`: {field|name|pointer|source.pointer, message|detail|title}. */
+function problemFields(value: unknown): FieldErrors {
+  const fields: FieldErrors = {};
+  if (!Array.isArray(value)) return fields;
+  for (const item of value) {
+    const record = toRecord(item);
+    if (!record) continue;
+    const source = toRecord(record.source);
+    const name = fieldName(
+      record.field ?? record.name ?? record.pointer ?? source?.pointer,
+    );
+    const message =
+      text(record.message) ?? text(record.detail) ?? text(record.title);
+    if (name && message) (fields[name] ??= []).push(message);
+  }
+  return fields;
+}
+
 async function parseResponse<T>(response: Response): Promise<ApiResult<T>> {
   const requestId = response.headers.get("x-request-id") ?? undefined;
   const traceId = response.headers.get("x-trace-id") ?? undefined;
@@ -66,14 +107,28 @@ async function parseResponse<T>(response: Response): Promise<ApiResult<T>> {
 
   const envelope = toRecord(payload);
   if (!response.ok) {
-    const body = toRecord(envelope?.error) ?? {};
+    const legacy = toRecord(envelope?.error);
+    const body =
+      legacy && Object.keys(legacy).length ? legacy : (envelope ?? {});
+    const fields = legacyFields(body.fields);
+    for (const [key, messages] of Object.entries(problemFields(body.errors))) {
+      fields[key] = [...(fields[key] ?? []), ...messages];
+    }
+    const type = text(body.type);
+    const code =
+      text(body.code) ??
+      (type ? type.split("/").filter(Boolean).at(-1) : undefined) ??
+      "request_failed";
+    const message =
+      text(body.message) ??
+      text(body.detail) ??
+      text(body.title) ??
+      `Request failed (${response.status})`;
     throw new ApiError(
       response.status,
-      typeof body.code === "string" ? body.code : "request_failed",
-      typeof body.message === "string"
-        ? body.message
-        : `Request failed (${response.status})`,
-      (toRecord(body.fields) ?? {}) as FieldErrors,
+      code,
+      message,
+      fields,
       requestId,
       traceId,
     );

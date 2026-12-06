@@ -159,4 +159,39 @@ describe("typed API client", () => {
     await expect(refreshOnce()).resolves.toBe(false);
     expect(accessToken.get()).toBeNull();
   });
+
+  it("maps RFC 9457 errors[] onto the same form fields", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        json(
+          {
+            type: "https://example.test/problems/validation-failed",
+            title: "Validation failed",
+            status: 422,
+            detail: "Check the form",
+            instance: "/api/v1/auth/login",
+            errors: [
+              { field: "email", message: "Enter a valid email address" },
+              {
+                source: { pointer: "/data/attributes/password" },
+                detail: "Required",
+              },
+            ],
+          },
+          422,
+        ),
+      ),
+    );
+
+    await expect(api.auth.login("bad", "pw")).rejects.toMatchObject({
+      status: 422,
+      code: "validation-failed",
+      message: "Check the form",
+      fields: {
+        email: ["Enter a valid email address"],
+        password: ["Required"],
+      },
+    });
+  });
 });

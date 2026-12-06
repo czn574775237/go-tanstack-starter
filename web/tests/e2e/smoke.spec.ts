@@ -76,10 +76,13 @@ const payloads: Record<string, unknown> = {
   },
 };
 
-async function mockApi(page: Page, loginRejected = false) {
+async function mockApi(
+  page: Page,
+  rejection: "none" | "legacy" | "rfc9457" = "none",
+) {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path === "/api/v1/auth/login" && loginRejected) {
+    if (path === "/api/v1/auth/login" && rejection === "legacy") {
       await route.fulfill({
         status: 422,
         headers,
@@ -89,6 +92,27 @@ async function mockApi(page: Page, loginRejected = false) {
             message: "Check the form",
             fields: { email: ["Enter a valid email address"] },
           },
+        }),
+      });
+      return;
+    }
+    if (path === "/api/v1/auth/login" && rejection === "rfc9457") {
+      await route.fulfill({
+        status: 422,
+        headers: { ...headers, "content-type": "application/problem+json" },
+        body: JSON.stringify({
+          type: "https://example.test/problems/validation-failed",
+          title: "Validation failed",
+          status: 422,
+          detail: "Check the form",
+          instance: "/api/v1/auth/login",
+          errors: [
+            { field: "email", message: "Enter a valid email address" },
+            {
+              source: { pointer: "/data/attributes/password" },
+              detail: "Required",
+            },
+          ],
         }),
       });
       return;
@@ -118,7 +142,7 @@ test("login reaches the dashboard with live metrics", async ({ page }) => {
 });
 
 test("422 field errors appear under the matching input", async ({ page }) => {
-  await mockApi(page, true);
+  await mockApi(page, "legacy");
   await page.goto("/login");
   await page.getByLabel("Email").fill("bad");
   await page.getByLabel("Password").fill("secret");
@@ -131,6 +155,47 @@ test("422 field errors appear under the matching input", async ({ page }) => {
   );
 });
 
+test("RFC 9457 errors[] map to login form fields", async ({ page }) => {
+  await mockApi(page, "rfc9457");
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("bad");
+  await page.getByLabel("Password").fill("secret");
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page.getByText("Enter a valid email address")).toBeVisible();
+  await expect(page.getByText("Required")).toBeVisible();
+  await expect(page.getByLabel("Password")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+});
+
+test("keyboard focus is visible on login and admin", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/login");
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await page.locator("body").click({ position: { x: 2, y: 2 } });
+  await page.keyboard.press("Tab");
+  const email = page.locator(":focus");
+  await expect(email).toHaveAttribute("id", "email");
+  expect(
+    await email.evaluate((el) => getComputedStyle(el).outlineWidth),
+  ).not.toBe("0px");
+
+  await page.getByLabel("Email").fill("admin@example.com");
+  await page.getByLabel("Password").fill("secret");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await page.getByRole("link", { name: "Overview" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  const skip = page.locator(":focus");
+  await expect(skip).toHaveText("Skip to content");
+  expect(
+    await skip.evaluate((el) => getComputedStyle(el).outlineWidth),
+  ).not.toBe("0px");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main$/);
+});
 test("admin routes restore the session and render dark, light and narrow views", async ({
   page,
 }) => {

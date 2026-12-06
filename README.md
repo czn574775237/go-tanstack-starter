@@ -75,7 +75,7 @@ make migrate
 make dev
 ```
 
-Five commands; the second line is an edit, not a command. The web dev server prints its own URL (usually `http://localhost:5173`) and proxies `/api` to `http://localhost:18080`. PostgreSQL runs in the compose `postgres` service (port 5432) with an in-container `pg_isready` healthcheck, so no host `psql`/`pg_isready` or local Postgres install is needed.
+Run `make seed` after `make migrate` to create the demo accounts: `admin@example.com` / `secret` (admin role) and `member@example.com` / `secret` (user role). Both are development-only credentials — replace them before deploying.
 
 
 ## Quickstart — Docker

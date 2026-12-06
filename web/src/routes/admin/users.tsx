@@ -23,9 +23,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { AdminUser } from "@/lib/api/types";
 
+function rolesOf(user: AdminUser): string[] {
+  const roles: unknown = user.roles;
+  return typeof roles === "string"
+    ? (JSON.parse(roles) as string[])
+    : ((roles as string[] | undefined) ?? []);
+}
 export const Route = createFileRoute("/admin/users")({
   component: UsersPage,
+  errorComponent: ({ error, reset }) => (
+    <ErrorNote
+      message={error instanceof Error ? error.message : "Unexpected error"}
+      onRetry={reset}
+    />
+  ),
 });
 
 function UsersPage() {
@@ -86,7 +99,7 @@ function UsersPage() {
                     <TableCell>{user.email}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {(user.roles ?? []).map((role) => (
+                        {rolesOf(user).map((role) => (
                           <Badge key={role} variant="secondary">
                             {role}
                           </Badge>

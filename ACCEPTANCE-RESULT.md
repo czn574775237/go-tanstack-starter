@@ -6,7 +6,7 @@
 
 - 三 slice 用 git merge 合入 master（非复制工作树）：backend `9cf7d1e`、frontend `2bdfa48`、deploy `593bf10`，合并提交 `22170f9`；集成修复 `e134052`（Makefile embed 由 `_shell.html` 生成 `index.html`，否则 `go test -race` 在真实前端产物上红）。
 - 集成发现并修复：前端真实 `bun run build` 只产出 `_shell.html`、不产 `index.html`，而 Go 侧 `TestClientFilesIncludesShell` 两者都要 → Makefile 的 embed 目标加一行 `cp _shell.html index.html`；修复后 `go test -race ./...` 全绿。
-- 跨切片契约已核：`error_rate`（backend `Snapshot` json tag = 前端 types.ts）、列表形状（backend `Paged` = 前端 `asList` 兼容）、`/api/v1/me` 别名与 `/auth/me` 并存、日志字段 `duration_ms`/`ip` 与验收标准一致。
+- Demo accounts for item 227: `make seed` runs `db:seed` and creates `admin@example.com` / `secret` (admin) and `member@example.com` / `secret` (user). These are development-only credentials; the earlier `demo@example.test` / `password123` candidate was never seeded.
 
 ## 总 gates
 

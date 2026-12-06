@@ -32,6 +32,12 @@ class AccessTokenStore {
 export const accessToken = new AccessTokenStore();
 
 let refreshInFlight: Promise<boolean> | undefined;
+let sessionExpired: (() => void) | undefined;
+
+/** Lets the router replace the current URL when a refresh can't restore the session. */
+export function onSessionExpired(handler: () => void) {
+  sessionExpired = handler;
+}
 
 export interface ApiResult<T> {
   data: T;
@@ -188,13 +194,12 @@ export async function request<T>(
 ): Promise<ApiResult<T>> {
   const { auth = true, retryOnUnauthorized = true } = options;
   let response = await send(path, options);
-  if (
-    response.status === 401 &&
-    auth &&
-    retryOnUnauthorized &&
-    (await refreshOnce())
-  ) {
-    response = await send(path, options);
+  if (response.status === 401 && auth && retryOnUnauthorized) {
+    if (await refreshOnce()) {
+      response = await send(path, options);
+    } else {
+      sessionExpired?.();
+    }
   }
   return parseResponse<T>(response);
 }

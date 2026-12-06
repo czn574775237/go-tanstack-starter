@@ -7,6 +7,7 @@ import (
 
 	appconfig "go-tanstack-starter.local/config"
 	"go-tanstack-starter.local/database/migrations"
+	"go-tanstack-starter.local/database/seeders"
 	"go-tanstack-starter.local/internal/api"
 	"go-tanstack-starter.local/internal/authx"
 	"go-tanstack-starter.local/internal/features"
@@ -82,6 +83,7 @@ func Options(client fs.FS) laravel.Options {
 		Errors:         web.Errors{Render: api.Render},
 		Drivers:        []db.Driver{postgres.Driver, sqlite.Driver, mysql.Driver},
 		Migrations:     migrations.All,
+		Seeders:        seeders.All,
 		Services:       laravel.BuildServices(authx.New),
 		Jobs:           jobs.All,
 		Workflows:      workflows.All,

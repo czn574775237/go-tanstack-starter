@@ -14,11 +14,11 @@ import (
 )
 
 type adminUser struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
-	Email     string    `json:"email"`
-	Roles     string    `json:"roles"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        int64             `json:"id"`
+	Name      string            `json:"name"`
+	Email     string            `json:"email"`
+	Roles     db.JSON[[]string] `json:"roles"`
+	CreatedAt time.Time         `json:"created_at"`
 }
 
 func authorizeAdmin(r *web.Request) *web.Response {

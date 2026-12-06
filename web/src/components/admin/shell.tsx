@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Link, Outlet, useNavigate, useRouter } from "@tanstack/react-router";
+import {
+  Link,
+  Outlet,
+  useNavigate,
+  useRouteContext,
+  useRouter,
+} from "@tanstack/react-router";
 import {
   Activity,
   Braces,
@@ -32,14 +38,16 @@ const navItems = [
 ] as const;
 
 export function AdminShell() {
+  const { roles } = useRouteContext({ from: "/admin" });
+  const isAdmin = roles.includes("admin");
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const router = useRouter();
 
   async function signOut() {
     await api.auth.logout();
+    await navigate({ to: "/login", replace: true });
     await router.invalidate();
-    await navigate({ to: "/login" });
   }
 
   return (
@@ -67,19 +75,23 @@ export function AdminShell() {
             </div>
           </div>
           <nav aria-label="Admin" className="space-y-1 p-3">
-            {navItems.map(({ to, label, icon: Icon, exact }) => (
-              <Link
-                key={to}
-                to={to}
-                activeOptions={{ exact }}
-                activeProps={{ className: "bg-accent text-accent-foreground" }}
-                onClick={() => setMenuOpen(false)}
-                className="flex h-10 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <Icon className="size-4" />
-                {label}
-              </Link>
-            ))}
+            {(isAdmin ? navItems : []).map(
+              ({ to, label, icon: Icon, exact }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  activeOptions={{ exact }}
+                  activeProps={{
+                    className: "bg-accent text-accent-foreground",
+                  }}
+                  onClick={() => setMenuOpen(false)}
+                  className="flex h-10 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Icon className="size-4" />
+                  {label}
+                </Link>
+              ),
+            )}
             <div className="my-3 border-t" />
             <Link
               to="/demo"
@@ -126,7 +138,20 @@ export function AdminShell() {
             id="main"
             className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 sm:p-6 lg:p-8"
           >
-            <Outlet />
+            {isAdmin ? (
+              <Outlet />
+            ) : (
+              <div
+                role="alert"
+                className="rounded-card border px-6 py-10 text-center"
+              >
+                <h1 className="text-xl font-semibold">No admin access</h1>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Your account does not have the admin role. Ask an owner for
+                  access.
+                </p>
+              </div>
+            )}
           </main>
         </div>
       </div>

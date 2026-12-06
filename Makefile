@@ -17,7 +17,7 @@ EMBED_DST := dist/client
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev dev-api dev-web build web-build embed api-build test check vet typecheck gofmt-check check-env migrate clean
+.PHONY: help setup dev dev-api dev-web build web-build embed api-build test check vet typecheck gofmt-check check-env migrate seed clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort
@@ -70,6 +70,9 @@ check-env: ## Reject APP_DEBUG=true when APP_ENV=production
 
 migrate: ## Apply migrations (override MIGRATE if the entrypoint differs)
 	$(MIGRATE)
+
+seed: migrate ## Seed demo accounts (admin@example.com / secret, member@example.com / secret)
+	$(GO) run $(GO_MAIN) db:seed
 
 clean: ## Remove dist/ and $(BIN)
 	rm -rf dist $(BIN)

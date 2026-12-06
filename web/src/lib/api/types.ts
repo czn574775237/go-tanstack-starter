@@ -26,7 +26,7 @@ export interface AdminMetrics {
 export interface AdminUser {
   id: string | number;
   email: string;
-  roles?: string[];
+  roles?: string[] | string;
   name?: string;
   status?: string;
   created_at?: string;

@@ -67,8 +67,8 @@ importers:
         specifier: 9.39.5
         version: 9.39.5(jiti@2.7.0)
       globals:
-        specifier: 17.0.0
-        version: 17.0.0
+        specifier: 17.15.0
+        version: 17.15.0
       postcss:
         specifier: 8.5.34
         version: 8.5.34
@@ -1135,8 +1135,8 @@ packages:
     resolution: {integrity: sha512-oahGvuMGQlPw/ivIYBjVSrWAfWLBeku5tpPE2fOPLi+WHffIWbuh2tCjhyQhTBPMf5E9jDEH4FOmTYgYwbKwtQ==}
     engines: {node: '>=18'}
 
-  globals@17.0.0:
-    resolution: {integrity: sha512-gv5BeD2EssA793rlFWVPMMCqefTlpusw6/2TbAVMy0FzcG8wKJn4O+NqJ4+XWmmwrayJgw5TzrmWjFgmz1XPqw==}
+  globals@17.15.0:
+    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
     engines: {node: '>=18'}
 
   graceful-fs@4.2.12:
@@ -2790,7 +2790,7 @@ snapshots:
 
   globals@14.0.0: {}
 
-  globals@17.0.0: {}
+  globals@17.15.0: {}
 
   graceful-fs@4.2.12: {}
 

@@ -43,6 +43,7 @@ embed:
 	mkdir -p dist
 	rm -rf $(EMBED_DST)
 	cp -R $(EMBED_SRC) $(EMBED_DST)
+	cp $(EMBED_DST)/_shell.html $(EMBED_DST)/index.html
 
 api-build:
 	$(GO) build -trimpath -o $(BIN) $(GO_MAIN)

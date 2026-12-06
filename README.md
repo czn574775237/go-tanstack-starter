@@ -36,7 +36,7 @@ There is no public Node process and no reverse proxy to run. The Go binary liste
 
 ```
 .
-├── main.go, bootstrap/, routes/, app/, internal/, cmd/, migrations/   # Go (backend slice)
+├── main.go, bootstrap/, routes/, app/, internal/, config/, database/migrations/   # Go (backend slice)
 ├── web/                       # TanStack Start SPA, sources in web/src/
 │   └── dist/client/           # pnpm build output (relative-path assets)
 ├── dist/client/               # copy of web/dist/client; Go embed source
@@ -60,18 +60,19 @@ GOTOOLCHAIN=auto go build           # -> one binary containing the SPA
 - Docker 29 / Compose v2 (only for the container workflow)
 - The `laravel` CLI is **not** required and is not used — development is `go run` + `pnpm dev`
 
-## Quickstart — local development
+## Quickstart — local development (5 commands)
 
 ```sh
 cp .env.example .env
-# fill APP_KEY and JWT_SECRET (see Config & secrets)
-make setup                  # pnpm install, once
-docker compose up -d postgres     # compose owns PostgreSQL; no host install needed
+# fill APP_KEY and JWT_SECRET in .env (see Config & secrets)
+make setup
+docker compose up -d postgres
 make migrate
-make dev                    # Go API on :18080 + web dev server with /api proxy
+make dev
 ```
 
-The web dev server prints its own URL (usually `http://localhost:5173`); it proxies `/api` to `http://localhost:18080`. `make dev` runs both processes; `make dev-api` and `make dev-web` run them separately if you prefer two terminals. PostgreSQL runs in the `postgres` compose service (port 5432) and its `pg_isready` healthcheck runs inside the container, so no local `psql`/`pg_isready` is needed.
+Five commands; the second line is an edit, not a command. The web dev server prints its own URL (usually `http://localhost:5173`) and proxies `/api` to `http://localhost:18080`. PostgreSQL runs in the compose `postgres` service (port 5432) with an in-container `pg_isready` healthcheck, so no host `psql`/`pg_isready` or local Postgres install is needed.
+
 
 ## Quickstart — Docker
 
@@ -92,34 +93,39 @@ docker compose --profile tracing up --build
 
 ## Single-port verification
 
-With the binary or compose app running on `:18080` (set `PORT` and `SERVER_PORT` in `.env` to use another port):
+All four checks share one port. With the app running on `:18080` (set `PORT` in `.env` to change it):
 
 ```sh
-# 1. Health
+# 1. /up -> 200 {"status":"ok"}
 curl -sS -i http://localhost:18080/up
-# {"status":"ok"}
 
-# 2. Login — refresh token arrives as an httpOnly cookie stored in cookies.txt
+# 2. /api/v1/auth/me without a token -> 401
+curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:18080/api/v1/auth/me
+# 401
+
+# 3. / -> SPA index (200 text/html)
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' http://localhost:18080/
+# 200 text/html
+
+# 4. /admin -> SPA fallback _shell.html (200 text/html)
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' http://localhost:18080/admin
+# 200 text/html
+```
+
+The acceptance shorthand `/api/v1/me` refers to the registered route `/api/v1/auth/me`; `/api/v1/me` itself is not defined and falls through to the SPA shell. Authenticated flow on the same port:
+
+```sh
 TOKEN=$(curl -sS -c cookies.txt -X POST http://localhost:18080/api/v1/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"admin@example.com","password":"secret"}' \
   | jq -r '.data.access_token // .access_token')
-
-# 3. Authenticated request
 curl -sS http://localhost:18080/api/v1/auth/me -H "Authorization: Bearer $TOKEN" | jq .
-# {"data":{"id":"...","email":"admin@example.com","roles":[...]}}
-
-# 4. Refresh / logout (cookie based)
 curl -sS -i -X POST http://localhost:18080/api/v1/auth/refresh -b cookies.txt -c cookies.txt
 curl -sS -i -X POST http://localhost:18080/api/v1/auth/logout -b cookies.txt -H "Authorization: Bearer $TOKEN"
-
-# 5. Admin API and SPA fallback — both on the same port
 curl -sS http://localhost:18080/api/v1/admin/metrics -H "Authorization: Bearer $TOKEN" | jq .
-curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' http://localhost:18080/admin
-# 200 text/html; body is _shell.html, React renders the admin route
 ```
 
-Success responses use the envelope `{"data": ...}`; failures use `{"error":{"code":"...","message":"...","fields":{...}}}`, with `fields` present on 422. The `// .access_token` fallback in the login command keeps the check usable if the auth handler returns the token object unwrapped.
+Success responses use the envelope `{"data": ...}`; failures use `{"error":{"code":"...","message":"...","fields":{...}}}`, with `fields` present on 422. The `// .access_token` fallback keeps the check usable if the login handler returns the token object unwrapped.
 
 ## Configuration & secrets
 
@@ -132,18 +138,54 @@ openssl rand -hex 32                           # JWT_SECRET (HS256 signing key)
 
 | Group | Keys | Notes |
 | --- | --- | --- |
-| App | `APP_NAME`, `APP_ENV`, `APP_DEBUG`, `APP_URL` | `APP_URL` is the public origin, used to resolve OAuth callbacks |
-| Secrets | `APP_KEY`, `JWT_SECRET` | generate as above; rotate deliberately |
-| Server | `PORT`, `SERVER_HOST`, `SERVER_PORT` | `PORT` is the compose port mapping; Laravel Go reads `SERVER_HOST`/`SERVER_PORT` (`PORT` is Cloud-only in Laravel Go). Compose sets `SERVER_HOST=0.0.0.0` and `SERVER_PORT=$PORT` |
+| App | `APP_NAME`, `APP_ENV`, `APP_DEBUG`, `APP_URL` | `APP_URL` is the public origin; production requires `APP_DEBUG=false` |
+| Secrets | `APP_KEY`, `JWT_SECRET` | generate as below; rotate deliberately; never commit |
+| Server | `PORT`, `SERVER_HOST`, `SERVER_PORT`, `SERVER_SHUTDOWN_TIMEOUT` | one public port; this template's `config.Port` lets `PORT` override the framework's `SERVER_PORT`; compose binds `0.0.0.0` and maps `PORT` |
 | Database | `DATABASE_URL`, `DB_CONNECTION`, `DB_MAX_CONNECTIONS` | PostgreSQL default; scheme in `DATABASE_URL` selects the driver. Compose overrides the URL with its `postgres` service hostname |
-| Queue/cache/session | `QUEUE_CONNECTION`, `CACHE_STORE`, `SESSION_DRIVER` | `database` queue, `memory` cache by default |
+| Queue/cache/session | `QUEUE_CONNECTION`, `CACHE_STORE`, `SESSION_DRIVER`, `FEATURE_STORE`, `WORKFLOW_STORE` | `database` queue, `memory` cache, `database` feature/workflow stores |
 | Mail/storage | `MAIL_MAILER`, `MAIL_FROM_*`, `RESEND_API_KEY`, `FILESYSTEM_DISK` | `log` mailer and local disk by default |
 | Logging | `LOG_CHANNEL`, `LOG_FORMAT`, `LOG_LEVEL` | `stderr`, `json`, `info` |
 | Tracing | `OTEL_SDK_DISABLED`, `OTEL_TRACES_EXPORTER`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `OTEL_SERVICE_NAME`, `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`, `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_EXPORTER_OTLP_HEADERS` | standard OTel variables read by Laravel Go |
 | OAuth | `GOOGLE_*`, `GITHUB_*`, `MICROSOFT_*`, `MICROSOFT_TENANT` | optional; register `<APP_URL>/auth/<provider>/callback` with each provider |
 | SSR (future) | `SSR_ENABLED`, `SSR_UPSTREAM` | template-level switches, not Laravel Go settings; see [SSR boundary](#ssr-boundary) |
+| Auth/ops | `JWT_TTL`, `REFRESH_TTL_SECONDS`, `BCRYPT_ROUNDS`, `DB_MAX_CONNECTIONS` | short access TTL, rotating refresh, bcrypt cost, pool size |
 
 Startup validates required config; missing `APP_KEY`/`JWT_SECRET` in non-local environments should fail fast rather than fall back to a hardcoded secret.
+
+## Production configuration
+
+Set `APP_ENV=production` and `APP_DEBUG=false` together. Keep `.env` out of git and inject real secrets through the environment or a secrets manager. `make check` and CI fail when `.env` contains `APP_ENV=production` with `APP_DEBUG=true`. Every setting is read from the environment; this repository has no host-specific absolute paths.
+
+## Graceful shutdown
+
+The container runs the Go binary as PID 1 with `STOPSIGNAL SIGTERM`. `docker compose down -t 30` sends SIGTERM directly to it, stopping new requests and draining in-flight work. `SERVER_SHUTDOWN_TIMEOUT=25` keeps the drain under 30s. Verify with `docker compose down -t 30`; a clean exit means no `SIGKILL` was needed.
+
+## Migrations, backup and recovery
+
+```sh
+docker compose run --rm migrate          # repeatable; applied migrations are tracked
+docker compose down -t 30                # graceful SIGTERM stop
+docker compose exec -T postgres pg_dump -U postgres -Fc go_tanstack_starter > backup.dump
+docker compose exec -T postgres pg_restore -U postgres -d go_tanstack_starter --clean --if-exists < backup.dump
+```
+
+`docker compose up -d` starts the one-shot `migrate` service and waits for `service_completed_successfully` before `app`. There is no automatic down migration: roll back by restoring a backup, then re-running migrations. The `pgdata` named volume persists data across container recreation.
+
+## Upgrading the Laravel Go beta
+
+1. Keep `go.laravel.com` pinned to an exact version in `go.mod`; never float on `latest`.
+2. Open an explicit PR that bumps only that version plus `go.sum`, referencing the framework changelog / `UPGRADE.md`.
+3. Run `GOTOOLCHAIN=auto go mod tidy`, `make test`, `make check`, `docker compose config`, and the four single-port curl checks before merge.
+4. Record old → new version and any config-key changes in [CHANGELOG.md](CHANGELOG.md). Revert the PR if any gate fails.
+
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — processes, build handoff, request flow
+- [API.md](API.md) — routes, envelope, error format
+- [DEPLOY.md](DEPLOY.md) — compose, ports, migrations, backups, shutdown
+- [SECURITY.md](SECURITY.md) — secrets, scanning, JWT policy
+- [CONTRIBUTING.md](CONTRIBUTING.md) — commits and local checks
+- [CHANGELOG.md](CHANGELOG.md) — version history
 
 ## Auth: JWT, OAuth, custom providers
 
@@ -182,11 +224,11 @@ Tracing comes from Laravel Go's automatic OTel instrumentation (request, DB, cac
 | `make dev` | Go API + web dev server together |
 | `make build` | `pnpm build` → copy SPA to `dist/client` → `GOTOOLCHAIN=auto go build` into `bin/go-tanstack-starter` |
 | `make test` | ensure embedded assets exist, then `GOTOOLCHAIN=auto go test ./...` |
-| `make check` | `GOTOOLCHAIN=auto go vet ./...` + `pnpm exec tsc --noEmit` |
+| `make check` | `go vet`, `tsc --noEmit`, `gofmt -l` empty check, production env guard |
 | `make migrate` | run migrations (override `GO_MAIN`/`MIGRATE` if the Go entrypoint differs from `go run . migrate`) |
 | `make clean` | remove `dist/` and `bin/` |
 
-CI (`.github/workflows/ci.yml`) runs the same checks in one job: install deps, `pnpm exec tsc --noEmit`, `pnpm build`, copy to `dist/client`, then `GOTOOLCHAIN=auto go test ./...`, `go vet ./...`, and `go build ./...`. The copy must happen before Go commands because `go:embed` fails to compile without `dist/client`.
+CI runs in one job: install deps, `pnpm exec tsc --noEmit`, `pnpm build`, gofmt check, copy to `dist/client`, then `GOTOOLCHAIN=auto go test -race ./...`, `go vet ./...`, `go build ./...`, `pnpm audit --audit-level=high`, `govulncheck`, and a gitleaks secret scan. The copy must precede Go commands because `go:embed` fails without `dist/client`.
 
 ## SSR boundary
 

@@ -39,4 +39,5 @@ ENV GOTOOLCHAIN=auto \
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD ["/bin/sh", "-c", "wget -q -O /dev/null http://127.0.0.1:${SERVER_PORT}/up || exit 1"]
+STOPSIGNAL SIGTERM
 ENTRYPOINT ["/app/server"]

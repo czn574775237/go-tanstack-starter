@@ -17,7 +17,7 @@ EMBED_DST := dist/client
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev dev-api dev-web build web-build embed api-build test check vet typecheck migrate clean
+.PHONY: help setup dev dev-api dev-web build web-build embed api-build test check vet typecheck gofmt-check check-env migrate clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort
@@ -50,13 +50,22 @@ api-build:
 test: embed ## Go tests (embedded assets must exist to compile)
 	$(GO) test ./...
 
-check: vet typecheck ## Static checks: Go vet + TypeScript types
+check: vet typecheck gofmt-check check-env ## Static checks: Go vet, TS types, gofmt, production env
 
 vet: embed
 	$(GO) vet ./...
 
 typecheck:
 	cd $(WEB) && $(PNPM) exec tsc --noEmit
+
+gofmt-check: ## Fail when any Go file is not gofmt-formatted
+	@unformatted=$$(gofmt -l .); \
+	if [ -n "$$unformatted" ]; then echo "Unformatted Go files:"; echo "$$unformatted"; exit 1; fi
+
+check-env: ## Reject APP_DEBUG=true when APP_ENV=production
+	@if [ -f .env ] && grep -qx 'APP_ENV=production' .env && grep -qx 'APP_DEBUG=true' .env; then \
+		echo 'APP_DEBUG must be false when APP_ENV=production'; exit 1; \
+	fi
 
 migrate: ## Apply migrations (override MIGRATE if the entrypoint differs)
 	$(MIGRATE)

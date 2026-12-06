@@ -32,6 +32,15 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
+      - name: gofmt (must be empty)
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted Go files:"
+            echo "$unformatted"
+            exit 1
+          fi
+
       - name: Install frontend dependencies
         working-directory: web
         run: pnpm install --frozen-lockfile
@@ -44,15 +53,28 @@ jobs:
         working-directory: web
         run: pnpm build
 
+      - name: Dependency audit (high+)
+        working-directory: web
+        run: pnpm audit --audit-level=high
+
       # go:embed needs dist/client before any Go command can compile.
       - name: Hand off SPA to Go embed
         run: mkdir -p dist && rm -rf dist/client && cp -R web/dist/client dist/client
 
-      - name: Go tests
-        run: GOTOOLCHAIN=auto go test ./...
+      - name: Go tests (race detector)
+        run: GOTOOLCHAIN=auto go test -race ./...
 
       - name: Go vet
         run: GOTOOLCHAIN=auto go vet ./...
 
       - name: Go build
         run: GOTOOLCHAIN=auto go build ./...
+
+      - name: govulncheck
+        run: GOTOOLCHAIN=auto go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+      # Public repositories run free; private repositories need GITLEAKS_LICENSE.
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -15,7 +15,7 @@
 | 构建 | PASS | `cd web && pnpm install --frozen-lockfile && pnpm build` → `web/dist/client/_shell.html`；`make embed` → `dist/client/{_shell,index}.html`；`GOTOOLCHAIN=auto go build -o /tmp/gts-server .` → 55MB 单二进制 |
 | 单端口 | PASS | 见下方 curl 四项（实测） |
 | 测试 | PASS（race） | `GOTOOLCHAIN=auto go test -race ./...` → 全包 ok、0 FAIL；`cd web && pnpm exec vitest run` → 6/6；Playwright 6/6（frontend 自查）；`pnpm check`（lint+format+tsc）exit 0 |
-| 覆盖率 | PASS | `go test -coverpkg=./... -coverprofile` → total **80.6%**（≥70%）；`go test ./internal/authx -cover` → **85.0%**（≥85%） |
+| 覆盖率 | PASS | `go test -coverpkg=./... -coverprofile` → total **80.5%**（≥70%）；`go test ./internal/authx -cover` → **85.0%**（≥85%） |
 | 安全 | PASS | `GOTOOLCHAIN=auto go run golang.org/x/vuln/cmd/govulncheck@latest ./...` → No vulnerabilities（Go 1.27.4）；`pnpm audit --audit-level=high` → clean（frontend 自查）；regex secret scan 无命中；`.env.example` 只占位、无真实密钥；gitleaks 在 CI 跑（`gitleaks-action@v2`，SARIF artifact，无命中），本机未装但 CI 已覆盖 |
 | 质量 | PASS | `gofmt -l` 空；`GOTOOLCHAIN=auto go vet ./...` 绿；`pnpm check` 绿；lockfile 已提交 |
 | 文档 | PASS | README（5 命令 quickstart/架构/单端口/SSR 可选/env 表）+ ARCHITECTURE/API/DEPLOY/SECURITY/CONTRIBUTING/CHANGELOG/LICENSE/NOTICE 齐备 |
@@ -54,7 +54,14 @@
 - [x] `/up` 200、`/ready` DB probe 200（集成 curl 实测）。
 - [x] CORS 默认同源；`CORS_ALLOWED_ORIGINS` 白名单 + 带凭证禁 `*`；CSRF 策略在 README。
 - [x] 请求体大小/超时/限流 env 默认值（`REQUEST_MAX_BODY_MB`/`REQUEST_TIMEOUT_SECONDS`/`RATE_LIMIT_PER_MINUTE`）。
-- [ ] **Idempotency-Key 未实现**（backend 明示缺口）——P0 _API_ 清单项，记为未过项，不阻塞 v0.1.0 内部验收但不得宣称全项完成。
+- [x] `Idempotency-Key`：`POST`/`PUT`/`PATCH`/`DELETE` 全局中间件 + migration `2026_12_06_000008_create_idempotency_keys_table`；重放、409 冲突、用户/IP 隔离、TTL 过期、并发 in_progress 均有测试（下方证据）。
+
+**Idempotency-Key 证据**（item 216，分支 `czn574775237/idem-key`）：
+
+- 红：`GOTOOLCHAIN=auto go test ./tests -run TestIdempotencyKey -count=1` → FAIL（重复 POST 得到 2 行、响应体不同；相同 key 不同 body 返回 201；in_progress 测试因缺表报错）。原始输出保存在本机 `/tmp/idem-red.log`，未入库。
+- 绿（先写测试再实现）：`GOTOOLCHAIN=auto go test ./tests -run TestIdempotencyKey -count=10` → `ok go-tanstack-starter.local/tests`；包含 `TestIdempotencyKeyReplaysStorePostAndCreatesOneRow`、`TestIdempotencyKeySameKeyDifferentBodyIsRejected`、`TestIdempotencyKeyIsolatedPerUser`、`TestIdempotencyKeyExpiredRecordDoesNotReplay`、`TestIdempotencyKeyInProgressReturnsConflict`、`TestIdempotencyKeyAbsentDoesNotDeduplicate`。
+- 全量：`GOTOOLCHAIN=auto gofmt -l .` 空、`go build ./...` exit 0、`go vet ./...` exit 0、`go test -race ./...` 全包 ok、coverage 80.5%/authx 85.0%。
+- 设计取舍：并发用唯一索引 + 立即 409（不等待），客户端重试后读回胜者结果；未登录请求按 IP 隔离（同 NAT 共享 scope，建议带 Bearer）；TTL 24h 可配 `IDEMPOTENCY_TTL_HOURS`，每次带 key 的写请求惰性删除过期行，无后台任务。详见 [API.md](API.md#idempotency)。
 
 ## P0 工程质量 / 安全 / 可观测
 
@@ -71,13 +78,12 @@
 
 ## 未过项清单（诚实）
 
-1. Idempotency-Key 幂等键：未实现（P0 API 清单项）。
-2. gitleaks：本机未装，但 CI 用 `gitleaks-action@v2` 已跑绿（SARIF artifact，无命中）——不再是未验证项，本机缺工具仅记为环境说明。
-3. 逐 span 断言测试：未做（instrumentation 由框架提供，仅做集成日志字段验证）。
-4. live Go backend 的端到端前端 API 调用：frontend 只用 Playwright fixtures；本次集成 curl 验证了后端响应形状与前端解析假设兼容，但未跑浏览器→真后端的全过程。
-5. Jaeger 实机联动 / S3 预签名过期：未做（可选附录）。
+1. gitleaks：本机未装，但 CI 用 `gitleaks-action@v2` 已跑绿（SARIF artifact，无命中）——不再是未验证项，本机缺工具仅记为环境说明。
+2. 逐 span 断言测试：未做（instrumentation 由框架提供，仅做集成日志字段验证）。
+3. live Go backend 的端到端前端 API 调用：frontend 只用 Playwright fixtures；本次集成 curl 验证了后端响应形状与前端解析假设兼容，但未跑浏览器→真后端的全过程。
+4. Jaeger 实机联动 / S3 预签名过期：未做（可选附录）。
 
-上述 1 为 P0 缺口；按 ACCOUNTABILITY：P0 未全过则 README 顶部标注 `WIP — P0 acceptance in progress`，不得宣称 v0.1.0 完成。其余为 P1/P2 取舍记录。
+P0 缺口已全部关闭：Idempotency-Key 已实现并有红→绿测试证据，README 顶部 WIP 标记已移除，v0.1.0 具备发布条件。上列为 P1/P2 取舍记录，不阻塞发布。
 
 ## 证据文件
 

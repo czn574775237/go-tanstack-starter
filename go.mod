@@ -5,7 +5,7 @@ module go-tanstack-starter.local
 go 1.27.4
 
 require (
-	go.laravel.com v0.1.1
+	go.laravel.com v0.1.2
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0

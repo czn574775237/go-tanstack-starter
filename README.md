@@ -2,6 +2,8 @@
 
 # go-tanstack-starter
 
+[![Project site](https://img.shields.io/badge/project%20site-gh%20pages-0f766e)](https://czn574775237.github.io/go-tanstack-starter/)
+
 A lightweight, open-source web starter where **one Go binary exposes one port**: Laravel Go for the JSON API, a TanStack Start SPA served from embedded static files, and PostgreSQL by default.
 
 > Laravel Go is pinned to `go.laravel.com v0.1.1` — a 0.x beta. See [Beta risks](#beta-risks).

@@ -2,5 +2,4 @@ dist
 node_modules
 src/routeTree.gen.ts
 .verify
-pnpm-lock.yaml
-pnpm-workspace.yaml
+bun.lock

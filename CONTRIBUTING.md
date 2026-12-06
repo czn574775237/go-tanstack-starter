@@ -11,7 +11,7 @@ make migrate
 make dev
 ```
 
-Go 1.26+, Node 24, pnpm 11, and Docker with Compose v2 are expected. `GOTOOLCHAIN=auto` is mandatory for every Go command; `make` already sets it.
+Go 1.26+, Bun 1.4.4, and Docker with Compose v2 are expected. `GOTOOLCHAIN=auto` is mandatory for every Go command; `make` already sets it.
 
 ## Before opening a PR
 
@@ -21,7 +21,7 @@ make check
 docker compose config
 ```
 
-`make check` runs `go vet`, `tsc --noEmit`, a `gofmt -l` empty check, and the production `APP_DEBUG` guard. CI additionally runs `go test -race`, `pnpm build`, `pnpm audit --audit-level=high`, `govulncheck`, and a gitleaks secret scan.
+`make check` runs `go vet`, `tsc --noEmit`, a `gofmt -l` empty check, and the production `APP_DEBUG` guard. CI additionally runs `go test -race`, `bun run build`, `bun audit --audit-level=high`, `govulncheck`, and a gitleaks secret scan.
 
 ## Commit style
 

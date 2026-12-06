@@ -1,13 +1,13 @@
 # go-tanstack-starter — one binary, one port.
 #
 # Build handoff (also used by CI and the Dockerfile):
-#   pnpm build                          -> web/dist/client   (relative-path SPA)
+#   bun run build                       -> web/dist/client   (relative-path SPA)
 #   cp -R web/dist/client dist/client   -> Go embed source   (root-level dist/client)
 #   GOTOOLCHAIN=auto go build           -> one server binary
 # go.mod declares go 1.27.0; GOTOOLCHAIN=auto downloads it when local Go is older.
 
 GO        := GOTOOLCHAIN=auto go
-PNPM      := pnpm
+BUN       := bun
 WEB       := web
 GO_MAIN   ?= .                       # override: make build GO_MAIN=./cmd/server
 MIGRATE   ?= $(GO) run $(GO_MAIN) migrate
@@ -23,7 +23,7 @@ help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort
 
 setup: ## Install frontend dependencies (once)
-	cd $(WEB) && $(PNPM) install
+	cd $(WEB) && $(BUN) install
 
 dev: ## Go API (PORT in .env, example 18080) + web dev server with /api proxy
 	$(MAKE) -j2 dev-api dev-web
@@ -32,12 +32,12 @@ dev-api: ## Go API only
 	$(GO) run $(GO_MAIN)
 
 dev-web: ## Web dev server only
-	cd $(WEB) && $(PNPM) dev
+	cd $(WEB) && $(BUN) run dev
 
 build: web-build embed api-build ## Build SPA + single Go binary into $(BIN)
 
 web-build:
-	cd $(WEB) && $(PNPM) build
+	cd $(WEB) && $(BUN) run build
 
 embed:
 	mkdir -p dist
@@ -57,7 +57,7 @@ vet: embed
 	$(GO) vet ./...
 
 typecheck:
-	cd $(WEB) && $(PNPM) exec tsc --noEmit
+	cd $(WEB) && bunx tsc --noEmit
 
 gofmt-check: ## Fail when any Go file is not gofmt-formatted
 	@unformatted=$$(gofmt -l .); \

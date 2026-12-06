@@ -1,13 +1,12 @@
 # syntax=docker/dockerfile:1
 
 # 1) Frontend -> web/dist/client (pure SPA, relative-path assets)
-FROM node:24-alpine AS frontend
-RUN corepack enable && corepack prepare pnpm@11 --activate
+FROM oven/bun:1.4.4-alpine AS frontend
 WORKDIR /app/web
-COPY web/pnpm-lock.yaml web/package.json ./
-RUN pnpm install --frozen-lockfile
+COPY web/bun.lock web/package.json ./
+RUN bun install --frozen-lockfile
 COPY web/ ./
-RUN pnpm build
+RUN bun run build
 
 # 2) Go -> hand the SPA to the root-level dist/client that Go embeds.
 FROM golang:1.27-alpine AS builder

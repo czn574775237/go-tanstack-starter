@@ -24,7 +24,7 @@ One public port, one long-lived process. The Go binary owns every external route
 
 ## Build handoff
 
-`pnpm build` writes a relative-path SPA to `web/dist/client`. `make build`, CI, and the Dockerfile copy it to the root-level `dist/client`, which is the `go:embed` source. The copy is mandatory: `go build`, `go test`, and `go vet` fail to compile when `dist/client` is absent. Result: one binary with no external asset directory.
+`bun run build` writes a relative-path SPA to `web/dist/client`. `make build`, CI, and the Dockerfile copy it to the root-level `dist/client`, which is the `go:embed` source. The copy is mandatory: `go build`, `go test`, and `go vet` fail to compile when `dist/client` is absent. Result: one binary with no external asset directory.
 
 ## Request lifecycle
 

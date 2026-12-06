@@ -17,7 +17,7 @@ labels: bug
 
 **Environment**
 
-- OS / Go / Node / pnpm / Docker versions:
+- OS / Go / Bun / Docker versions:
 - Commit SHA:
 
 **Logs**

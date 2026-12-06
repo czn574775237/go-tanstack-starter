@@ -7,7 +7,7 @@
 <!-- Paste the exact commands and their results. P0 gates must be green: -->
 - [ ] `GOTOOLCHAIN=auto go test -race ./...`
 - [ ] `GOTOOLCHAIN=auto go vet ./...` / `gofmt -l` empty
-- [ ] `cd web && pnpm check && pnpm build && pnpm exec vitest run`
+- [ ] `cd web && bun run check && bun run build && bunx vitest run`
 - [ ] Single-port: `curl /up`, `/api/v1/me` (401), `/`, `/admin` fallback
 
 ## Acceptance

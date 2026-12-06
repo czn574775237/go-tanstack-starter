@@ -6,10 +6,10 @@
 
 | Gate | 通过线 |
 | --- | --- |
-| 构建 | `pnpm build && go build` 成功；单二进制可独立运行；CI 同源命令全绿 |
+| 构建 | `bun run build && go build` 成功；单二进制可独立运行；CI 同源命令全绿 |
 | 单端口 | 一个公开端口同时提供 API、SPA 静态、`/up`；`curl` 验证 `/up`、`/api/v1/me`(401)、`/`、`/admin` 回退、`/assets/*` 命中 |
 | 测试 | `go test -race ./...` 绿；后端核心包行覆盖 ≥70%，Auth/JWT/权限/DB ≥85%；前端 `tsc --noEmit` + vitest + Playwright smoke 绿 |
-| 安全 | `govulncheck ./...` 与 `pnpm audit --audit-level=high` 无 high/critical；secret 扫描无命中；OWASP ASVS 4.0 L1 关键项通过 |
+| 安全 | `govulncheck ./...` 与 `bun audit --audit-level=high` 无 high/critical；secret 扫描无命中；OWASP ASVS 4.0 L1 关键项通过 |
 | 质量 | `gofmt -l` 空、`go vet ./...` 绿、前端 lint/format 绿；依赖锁文件提交 |
 | 文档 | README 能让新人在 5 条命令内跑起来；API/架构/部署/贡献/安全文档齐备 |
 | 门禁 | P0 全过；P1 至少 90% 过；P2 记录取舍，不算阻塞 |
@@ -34,7 +34,7 @@
 ## 3. 工程质量（P0）
 
 - [ ] Go 目录结构对齐 [golang-standards/project-layout](https://github.com/golang-standards/project-layout) 的共识：`cmd/`、`internal/`、`pkg/`、`configs/`、`deployments/`、`test/`、`scripts/`；Laravel Go 约定优先，不生搬硬套。
-- [ ] 依赖锁定：`go.sum`、`pnpm-lock.yaml` 提交；Go 1.27.0 与 `go.laravel.com v0.1.1` 在 README/SPEC 标注 beta 风险。
+- [ ] 依赖锁定：`go.sum`、`bun.lock` 提交；Go 1.27.0 与 `go.laravel.com v0.1.1` 在 README/SPEC 标注 beta 风险。
 - [ ] `gofmt -l` 空、`go vet ./...` 绿；前端 TS strict、ESLint、Prettier 绿。
 - [ ] Conventional Commits + SemVer 2.0；CHANGELOG 自动生成或手工维护。
 - [ ] 每个核心功能一个 README 小节或 example 文件；无 TODO/假实现/空壳。

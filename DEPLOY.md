@@ -2,7 +2,7 @@
 
 ## One-port container
 
-The Dockerfile has three stages: Node 24 + pnpm 11 builds the SPA, Go 1.27 builds one binary with `GOTOOLCHAIN=auto`, and a minimal Alpine runtime runs only that binary. The image sets `STOPSIGNAL SIGTERM` and runs the binary as PID 1, so no shell wrapper swallows signals.
+The Dockerfile has three stages: Bun 1.4.4 builds the SPA, Go 1.27 builds one binary with `GOTOOLCHAIN=auto`, and a minimal Alpine runtime runs only that binary. The image sets `STOPSIGNAL SIGTERM` and runs the binary as PID 1, so no shell wrapper swallows signals.
 
 ```sh
 cp .env.example .env          # fill APP_KEY and JWT_SECRET
@@ -10,6 +10,8 @@ docker compose up -d --build  # migrate runs to completion, then app starts
 curl -sS http://localhost:18080/up
 docker compose logs -f app
 ```
+
+The frontend image is `oven/bun:1.4.4-alpine`; `bun install --frozen-lockfile` reads `web/bun.lock` copied into the layer, so no pnpm workspace policy is needed in the build context. Clean-build verification (2026-12-06): `docker compose down -v && docker compose up --build -d` built both images, `migrate` completed, the app became healthy, and `curl` returned 200 for `/up` (`{"data":{"status":"ok"}}`), `/`, and `/admin` (both `text/html`).
 
 `PORT` is the only public port (18080 in `.env.example`, framework default 8080). Compose also sets `SERVER_HOST=0.0.0.0` and `SERVER_PORT=$PORT`; this template's `config.Port` lets `PORT` override the framework default.
 

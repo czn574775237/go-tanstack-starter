@@ -17,7 +17,6 @@ bin/
 
 # Dependencies / caches
 node_modules/
-.pnpm-store/
 coverage/
 *.tsbuildinfo
 

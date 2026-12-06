@@ -12,14 +12,14 @@ Worktree `zhining/web-spa`, commits `8dc6198`, `9eed322`, `fd217a1`. `ACCEPTANCE
 
 - `API_BASE = "/api/v1"`, same origin; `credentials: "include"` for the httpOnly refresh cookie; access token held only in `AccessTokenStore` memory; `Authorization: Bearer` header only.
 - `refreshOnce()` dedupes concurrent 401s and retries each request once; 422 `error.fields` and RFC 9457 `errors[]` both map to `FieldErrors` for the shadcn form (`aria-invalid` + `aria-describedby`).
-- Evidence: `pnpm exec vitest run` → 6 passed (refresh-once, shared refresh, 422, RFC 9457, envelope). Playwright `422 field errors appear under the matching input` and `RFC 9457 errors[] map to login form fields` pass.
+- Evidence: `bunx vitest run` → 6 passed (refresh-once, shared refresh, 422, RFC 9457, envelope). Playwright `422 field errors appear under the matching input` and `RFC 9457 errors[] map to login form fields` pass.
 
 ## P0-3 Engineering quality — PASS
 
-- `tsconfig.json` has `strict: true`; `pnpm check` (ESLint + Prettier + `tsc --noEmit`) exit 0; `pnpm build` exit 0; `pnpm exec vitest run` 6/6; `pnpm exec playwright test` 6/6.
-- `pnpm build` writes `web/dist/client/_shell.html` (2361 bytes) with `href="./assets/..."` / `src="./assets/..."` and `<base href="/">`; no server functions.
-- `git ls-files web/pnpm-lock.yaml` → `web/pnpm-lock.yaml`. `grep -rniE 'TODO|FIXME' web/src --include='*.ts' --include='*.tsx' | wc -l` → 0.
-- `pnpm audit --audit-level=high` → `No known vulnerabilities found`, exit 0.
+- `tsconfig.json` has `strict: true`; `bun run check` (ESLint + Prettier + `tsc --noEmit`) exit 0; `bun run build` exit 0; `bunx vitest run` 6/6; `bun exec playwright test` 6/6.
+- `bun run build` writes `web/dist/client/_shell.html` (2361 bytes) with `href="./assets/..."` / `src="./assets/..."` and `<base href="/">`; no server functions.
+- `git ls-files web/bun.lock` → `web/bun.lock`. `grep -rniE 'TODO|FIXME' web/src --include='*.ts' --include='*.tsx' | wc -l` → 0.
+- `bun audit --audit-level=high` → `No known vulnerabilities found`, exit 0.
 
 ## P0-4 Security / API coordination — PASS
 

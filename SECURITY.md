@@ -14,7 +14,7 @@ JWTs are HS256 with short `exp`, `iat`, `jti`, `sub`, and `roles`. Refresh token
 
 ## Automated checks in CI
 
-`pnpm audit --audit-level=high`, `govulncheck ./...`, and a gitleaks secret scan run on every push and PR. The public-repo gitleaks action runs free; a private repository needs `GITLEAKS_LICENSE` configured by the owner.
+`bun audit --audit-level=high`, `govulncheck ./...`, and a gitleaks secret scan run on every push and PR. The public-repo gitleaks action runs free; a private repository needs `GITLEAKS_LICENSE` configured by the owner.
 
 ## Reporting a vulnerability
 

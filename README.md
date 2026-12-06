@@ -30,7 +30,7 @@ There is no public Node process and no reverse proxy to run. The Go binary liste
                     ┌─────────────────┼──────────────────┐
                     ▼                 ▼                  ▼
               PostgreSQL      OTLP / Jaeger       dist/client (compiled in)
-              (default)       (optional trace      built by pnpm, copied
+              (default)       (optional trace      built by bun, copied
                                exporter)           before go build
 ```
 
@@ -40,7 +40,7 @@ There is no public Node process and no reverse proxy to run. The Go binary liste
 .
 ├── main.go, bootstrap/, routes/, app/, internal/, config/, database/migrations/   # Go (backend slice)
 ├── web/                       # TanStack Start SPA, sources in web/src/
-│   └── dist/client/           # pnpm build output (relative-path assets)
+│   └── dist/client/           # bun run build output (relative-path assets)
 ├── dist/client/               # copy of web/dist/client; Go embed source
 └── Makefile, Dockerfile, docker-compose.yml, .github/workflows/ci.yml
 ```
@@ -48,7 +48,7 @@ There is no public Node process and no reverse proxy to run. The Go binary liste
 `go:embed` must see the assets at compile time, so the handoff is explicit:
 
 ```sh
-pnpm build                          # -> web/dist/client
+bun run build                       # -> web/dist/client
 cp -R web/dist/client dist/client   # -> root-level dist/client for Go embed
 GOTOOLCHAIN=auto go build           # -> one binary containing the SPA
 ```
@@ -58,9 +58,9 @@ GOTOOLCHAIN=auto go build           # -> one binary containing the SPA
 ## Prerequisites
 
 - Go 1.26+ with `GOTOOLCHAIN=auto` (downloads Go 1.27.4 on first use)
-- Node 24, pnpm 11
+- Bun 1.4.4
 - Docker 29 / Compose v2 (only for the container workflow)
-- The `laravel` CLI is **not** required and is not used — development is `go run` + `pnpm dev`
+- The `laravel` CLI is **not** required and is not used — development is `go run` + `bun run dev`
 
 ## Quickstart — local development (5 commands)
 
@@ -84,6 +84,8 @@ cp .env.example .env
 docker compose up --build
 curl -sS http://localhost:18080/up
 ```
+
+Clean-build verification (2026-12-06): `docker compose down -v && docker compose up --build -d` built the images, ran `migrate`, and left the app healthy; `/up` returned 200 (`{"data":{"status":"ok"}}`), and `/` and `/admin` both returned 200 `text/html`.
 
 Traces are off by default. To run Jaeger alongside:
 
@@ -243,15 +245,15 @@ Tracing comes from Laravel Go's automatic OTel instrumentation (request, DB, cac
 
 | Target | What it does |
 | --- | --- |
-| `make setup` | install frontend dependencies (`pnpm install`) |
+| `make setup` | install frontend dependencies (`bun install`) |
 | `make dev` | Go API + web dev server together |
-| `make build` | `pnpm build` → copy SPA to `dist/client` → `GOTOOLCHAIN=auto go build` into `bin/go-tanstack-starter` |
+| `make build` | `bun run build` → copy SPA to `dist/client` → `GOTOOLCHAIN=auto go build` into `bin/go-tanstack-starter` |
 | `make test` | ensure embedded assets exist, then `GOTOOLCHAIN=auto go test ./...` |
 | `make check` | `go vet`, `tsc --noEmit`, `gofmt -l` empty check, production env guard |
 | `make migrate` | run migrations (override `GO_MAIN`/`MIGRATE` if the Go entrypoint differs from `go run . migrate`) |
 | `make clean` | remove `dist/` and `bin/` |
 
-CI runs in one job: install deps, `pnpm exec tsc --noEmit`, `pnpm build`, gofmt check, copy to `dist/client`, then `GOTOOLCHAIN=auto go test -race ./...`, `go vet ./...`, `go build ./...`, `pnpm audit --audit-level=high`, `govulncheck`, and a gitleaks secret scan. The copy must precede Go commands because `go:embed` fails without `dist/client`.
+CI runs in one job: install deps, `bunx tsc --noEmit`, `bun run build`, gofmt check, copy to `dist/client`, then `GOTOOLCHAIN=auto go test -race ./...`, `go vet ./...`, `go build ./...`, `bun audit --audit-level=high`, `govulncheck`, and a gitleaks secret scan. The copy must precede Go commands because `go:embed` fails without `dist/client`.
 
 ## SSR boundary
 
@@ -265,7 +267,7 @@ SSR is **not enabled**. The default is a pure static SPA. If SSR is wanted later
 
 ## Known tradeoffs
 
-- Assets are compiled into the binary. A frontend-only change still needs `pnpm build`, a copy, and a Go rebuild; no runtime asset hot reload in the container.
+- Assets are compiled into the binary. A frontend-only change still needs `bun run build`, a copy, and a Go rebuild; no runtime asset hot reload in the container.
 - One process means one scaling unit; API and static serving cannot scale independently. That is the deliberate price of single-port simplicity.
 - Hashed, rotating refresh tokens cost an extra database round trip per refresh in exchange for revocation.
 - `make dev` runs two local processes; only the Go process is public in deployed builds.

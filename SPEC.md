@@ -13,7 +13,7 @@
 ## 已核验的环境事实（不要重测，按此写）
 - 本机 Go 1.26.0；`GOTOOLCHAIN=auto` + `go.mod` 写 `go 1.27.0` 已成功拉到 **go1.27.0**（darwin/arm64）。**所有 go 命令都要带 `GOTOOLCHAIN=auto`** 或在 README/Makefile 里固化。
 - `go.laravel.com@v0.1.1` 已 `go mod download` 成功（MIT，0.x beta，2026-12-02 发布）。模块在 `/Users/zhining/go/pkg/mod/go.laravel.com@v0.1.1`，含 `auth`（`auth.User/ID/Authenticated/WithUser`）、`auth/social`（Google/GitHub/Microsoft OAuth2）、`db`、`cache`（含 `cache/tracing.go`）、`config/tracing.go`、`router.go`（`router.Static(dir)`）、`routing/router.go`（Static/fallback）、`queue`、`background.go`、`httpclient` 等。
-- Node v24.13.1、pnpm 11.4.0、Docker 29.9.2 已装；Laravel CLI **未装**（不必依赖它建项目——直接写 Go module + bootstrap）。
+- Bun 1.4.4、Docker 29.9.2 已装；Laravel CLI **未装**（不必依赖它建项目——直接写 Go module + bootstrap）。
 - Laravel Go 默认前端是 Inertia + Vite Plus，**本模板不用**；前端自己用 TanStack Start SPA，Go 侧用 `routes/api.go` JSON，不启用 Inertia。
 - 调研报告的双进程 Caddy 反代方案**已被 owner 改为单端口**。
 
@@ -34,8 +34,8 @@
 - 响应头 `X-Request-Id`、`X-Trace-Id` 由 Go middleware 注入。
 
 ### 前端契约
-- 前端构建产物是**纯静态 SPA**：`pnpm build` 产出 `web/dist/client/`（`_shell.html` + 带 hash 的 JS/CSS/资源）；所有资源用**相对路径**，无 SSR server functions。
-- Go 侧 `//go:embed web/dist/client` 提供静态（注意 embed 不能编 `web/dist/client` 外的路径；backend 可把 embed 目录放在根级 `dist/client` 并在 Makefile 里从 `web/dist/client` 拷过去——两方在 README/Makefile 写清这一步）。**约定：前端产物根 = `web/dist/client`，Go embed 源 = 根级 `dist/client`，deploy slice 的 Makefile 负责 `pnpm build` 后 `cp -R web/dist/client dist/client`。**
+- 前端构建产物是**纯静态 SPA**：`bun run build` 产出 `web/dist/client/`（`_shell.html` + 带 hash 的 JS/CSS/资源）；所有资源用**相对路径**，无 SSR server functions。
+- Go 侧 `//go:embed web/dist/client` 提供静态（注意 embed 不能编 `web/dist/client` 外的路径；backend 可把 embed 目录放在根级 `dist/client` 并在 Makefile 里从 `web/dist/client` 拷过去——两方在 README/Makefile 写清这一步）。**约定：前端产物根 = `web/dist/client`，Go embed 源 = 根级 `dist/client`，deploy slice 的 Makefile 负责 `bun run build` 后 `cp -R web/dist/client dist/client`。**
 - 前端 API base = `/api/v1`（同源，不需要 CORS）；typed client：access token 内存、refresh httpOnly cookie、401 自动刷新一次、422 field errors 映射表单。
 - 路由：`/login`、`/admin`（dashboard/users/jobs/workflows/flags/日志链路入口）、一个 API 数据示例页；`__root.tsx` 接 CSS/字体/metadata/error boundary。
 - 视觉：Tailwind v4 + shadcn/ui，dark/light + 窄窗适配；截图存 `web/.verify/`。
@@ -53,12 +53,12 @@
 路由/中间件/422 校验/统一错误码；PostgreSQL 默认 + 迁移 + 泛型 model/关联/Eager Loading/事务/池与 TLS（driver 可切 SQLite/MySQL/MariaDB）；队列（database jobs/failed_jobs + 示例 job + retry/backoff/timeout + chain/batch + queue fake 测试，可选 Redis/SQS）；Durable Workflows（多步 + sleep/wait/resume + workflow.CreateTables）；缓存（内存/DB/Redis 统一 API + cache-aside）；授权（policy/auth.Ability + 401/403）；邮件/通知（log/Resend/SES transport + 队列 welcome email）；文件存储（本地 disk + S3-compatible + 上传示例）；实时（Reverb+Echo 可放可选附录，不必默认启动）；调度（r.Background + 示例 + graceful shutdown）；配置/密钥（.env.example + 启动期校验 + APP_KEY/JWT_SECRET 不入库 + /up）；测试（go test + tests.New(t) 全栈隔离 + fakes + 可控时钟）。
 
 ## 前端核心功能清单
-Rsbuild 2 + `@tanstack/react-start/plugin/rsbuild` + React 19 + TS strict + Tailwind v4 PostCSS + shadcn/ui 按需；`__root.tsx` 接 CSS/字体/metadata/error boundary；登录页 + `/admin` 后台 + 一个 API 数据页；typed API client（内存 access、httpOnly refresh、422→form、401 刷新一次）；`pnpm check`（lint+format+types）、vitest、Playwright smoke、dark/light + 窄窗截图。
+Rsbuild 2 + `@tanstack/react-start/plugin/rsbuild` + React 19 + TS strict + Tailwind v4 PostCSS + shadcn/ui 按需；`__root.tsx` 接 CSS/字体/metadata/error boundary；登录页 + `/admin` 后台 + 一个 API 数据页；typed API client（内存 access、httpOnly refresh、422→form、401 刷新一次）；`bun run check`（lint+format+types）、vitest、Playwright smoke、dark/light + 窄窗截图。
 
 ## 纪律与交付
 - 三个 slice 各自新工作树，不碰 master、不 push、不开 PR。
 - 每个核心功能最小真实实现 + 测试；**不要 scaffold 空壳/TODO/假实现**。
-- 验证：`GOTOOLCHAIN=auto go build ./...` / `go test ./...` / `go vet ./...`；前端 `pnpm check` / `pnpm build` / vitest / Playwright；单端口 curl 验证 `/up`、`/api/v1/auth/*`、`/admin`（返回 shell）；`docker compose config`。
+- 验证：`GOTOOLCHAIN=auto go build ./...` / `go test ./...` / `go vet ./...`；前端 `bun run check` / `bun run build` / vitest / Playwright；单端口 curl 验证 `/up`、`/api/v1/auth/*`、`/admin`（返回 shell）；`docker compose config`。
 - 交付：目录结构、运行命令、单端口验证输出、日志样例、trace 样例、JWT/OAuth/自定义 provider 说明、测试结果、截图路径、已知取舍、beta 风险。回报给协调方，由它更新 item 213 转告 owner；不自行合并、不 push。
 
 ## 备注

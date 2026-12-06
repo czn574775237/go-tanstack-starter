@@ -5,22 +5,22 @@
 ## 合入与集成
 
 - 三 slice 用 git merge 合入 master（非复制工作树）：backend `9cf7d1e`、frontend `2bdfa48`、deploy `593bf10`，合并提交 `22170f9`；集成修复 `e134052`（Makefile embed 由 `_shell.html` 生成 `index.html`，否则 `go test -race` 在真实前端产物上红）。
-- 集成发现并修复：前端真实 `pnpm build` 只产出 `_shell.html`、不产 `index.html`，而 Go 侧 `TestClientFilesIncludesShell` 两者都要 → Makefile 的 embed 目标加一行 `cp _shell.html index.html`；修复后 `go test -race ./...` 全绿。
+- 集成发现并修复：前端真实 `bun run build` 只产出 `_shell.html`、不产 `index.html`，而 Go 侧 `TestClientFilesIncludesShell` 两者都要 → Makefile 的 embed 目标加一行 `cp _shell.html index.html`；修复后 `go test -race ./...` 全绿。
 - 跨切片契约已核：`error_rate`（backend `Snapshot` json tag = 前端 types.ts）、列表形状（backend `Paged` = 前端 `asList` 兼容）、`/api/v1/me` 别名与 `/auth/me` 并存、日志字段 `duration_ms`/`ip` 与验收标准一致。
 
 ## 总 gates
 
 | Gate | 结果 | 证据 |
 |---|---|---|
-| 构建 | PASS | `cd web && pnpm install --frozen-lockfile && pnpm build` → `web/dist/client/_shell.html`；`make embed` → `dist/client/{_shell,index}.html`；`GOTOOLCHAIN=auto go build -o /tmp/gts-server .` → 55MB 单二进制 |
+| 构建 | PASS | `cd web && bun install --frozen-lockfile && bun run build` → `web/dist/client/_shell.html`；`make embed` → `dist/client/{_shell,index}.html`；`GOTOOLCHAIN=auto go build -o /tmp/gts-server .` → 55MB 单二进制 |
 | 单端口 | PASS | 见下方 curl 四项（实测） |
-| 测试 | PASS（race） | `GOTOOLCHAIN=auto go test -race ./...` → 全包 ok、0 FAIL；`cd web && pnpm exec vitest run` → 6/6；Playwright 6/6（frontend 自查）；`pnpm check`（lint+format+tsc）exit 0 |
+| 测试 | PASS（race） | `GOTOOLCHAIN=auto go test -race ./...` → 全包 ok、0 FAIL；`cd web && bunx vitest run` → 6/6；Playwright 6/6（frontend 自查）；`bun run check`（lint+format+tsc）exit 0 |
 | 覆盖率 | PASS | `go test -coverpkg=./... -coverprofile` → total **80.5%**（≥70%）；`go test ./internal/authx -cover` → **85.0%**（≥85%） |
-| 安全 | PASS | `GOTOOLCHAIN=auto go run golang.org/x/vuln/cmd/govulncheck@latest ./...` → No vulnerabilities（Go 1.27.4）；`pnpm audit --audit-level=high` → clean（frontend 自查）；regex secret scan 无命中；`.env.example` 只占位、无真实密钥；gitleaks 在 CI 跑（`gitleaks-action@v2`，SARIF artifact，无命中），本机未装但 CI 已覆盖 |
-| 质量 | PASS | `gofmt -l` 空；`GOTOOLCHAIN=auto go vet ./...` 绿；`pnpm check` 绿；lockfile 已提交 |
+| 安全 | PASS | `GOTOOLCHAIN=auto go run golang.org/x/vuln/cmd/govulncheck@latest ./...` → No vulnerabilities（Go 1.27.4）；`bun audit --audit-level=high` → clean（frontend 自查）；regex secret scan 无命中；`.env.example` 只占位、无真实密钥；gitleaks 在 CI 跑（`gitleaks-action@v2`，SARIF artifact，无命中），本机未装但 CI 已覆盖 |
+| 质量 | PASS | `gofmt -l` 空；`GOTOOLCHAIN=auto go vet ./...` 绿；`bun run check` 绿；lockfile 已提交 |
 | 文档 | PASS | README（5 命令 quickstart/架构/单端口/SSR 可选/env 表）+ ARCHITECTURE/API/DEPLOY/SECURITY/CONTRIBUTING/CHANGELOG/LICENSE/NOTICE 齐备 |
 | CI 首跑 | FAIL→FIXED | run `47651822659` 在 Go tests 步红（`TestClientFilesIncludesShell`：CI 裸 cp 绕过 Makefile 的 shell→index 修复）；`8da9395` 把 ci.yml handoff 改为 `make embed` |
-| CI 复跑 | PASS | run `47652194866` `completed/success`（3m57s），gofmt/tsc/pnpm build/audit/race/vet/build/govulncheck/gitleaks 全绿；gitleaks SARIF artifact 产出，无命中 |
+| CI 复跑 | PASS | run `47652194866` `completed/success`（3m57s），gofmt/tsc/bun run build/audit/race/vet/build/govulncheck/gitleaks 全绿；gitleaks SARIF artifact 产出，无命中 |
 
 ## 单端口 curl 四项（本地 SQLite smoke，PORT=18080）
 

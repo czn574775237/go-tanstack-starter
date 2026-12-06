@@ -23,15 +23,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: 11
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          bun-version: 1.4.4
 
       - name: gofmt (must be empty)
         run: |
@@ -44,19 +38,19 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: web
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: TypeScript check
         working-directory: web
-        run: pnpm exec tsc --noEmit
+        run: bunx tsc --noEmit
 
       - name: Build SPA
         working-directory: web
-        run: pnpm build
+        run: bun run build
 
       - name: Dependency audit (high+)
         working-directory: web
-        run: pnpm audit --audit-level=high
+        run: bun audit --audit-level=high
 
       # go:embed needs dist/client before any Go command can compile.
       - name: Hand off SPA to Go embed

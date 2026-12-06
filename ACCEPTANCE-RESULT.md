@@ -16,10 +16,11 @@
 | 单端口 | PASS | 见下方 curl 四项（实测） |
 | 测试 | PASS（race） | `GOTOOLCHAIN=auto go test -race ./...` → 全包 ok、0 FAIL；`cd web && pnpm exec vitest run` → 6/6；Playwright 6/6（frontend 自查）；`pnpm check`（lint+format+tsc）exit 0 |
 | 覆盖率 | PASS | `go test -coverpkg=./... -coverprofile` → total **80.6%**（≥70%）；`go test ./internal/authx -cover` → **85.0%**（≥85%） |
-| 安全 | PASS（部分工具缺失） | `GOTOOLCHAIN=auto go run golang.org/x/vuln/cmd/govulncheck@latest ./...` → No vulnerabilities（Go 1.27.4）；`pnpm audit --audit-level=high` → clean（frontend 自查）；regex secret scan 无命中；`.env.example` 只占位、无真实密钥。**gitleaks 未安装**（deploy 自查亦如此），未跑 |
+| 安全 | PASS | `GOTOOLCHAIN=auto go run golang.org/x/vuln/cmd/govulncheck@latest ./...` → No vulnerabilities（Go 1.27.4）；`pnpm audit --audit-level=high` → clean（frontend 自查）；regex secret scan 无命中；`.env.example` 只占位、无真实密钥；gitleaks 在 CI 跑（`gitleaks-action@v2`，SARIF artifact，无命中），本机未装但 CI 已覆盖 |
 | 质量 | PASS | `gofmt -l` 空；`GOTOOLCHAIN=auto go vet ./...` 绿；`pnpm check` 绿；lockfile 已提交 |
 | 文档 | PASS | README（5 命令 quickstart/架构/单端口/SSR 可选/env 表）+ ARCHITECTURE/API/DEPLOY/SECURITY/CONTRIBUTING/CHANGELOG/LICENSE/NOTICE 齐备 |
-| 门禁 | P0 全过；P1 部分；P2 记录取舍 | 见下 |
+| CI 首跑 | FAIL→FIXED | run `47651822659` 在 Go tests 步红（`TestClientFilesIncludesShell`：CI 裸 cp 绕过 Makefile 的 shell→index 修复）；`8da9395` 把 ci.yml handoff 改为 `make embed` |
+| CI 复跑 | PASS | run `47652194866` `completed/success`（3m57s），gofmt/tsc/pnpm build/audit/race/vet/build/govulncheck/gitleaks 全绿；gitleaks SARIF artifact 产出，无命中 |
 
 ## 单端口 curl 四项（本地 SQLite smoke，PORT=18080）
 
@@ -60,18 +61,18 @@
 - [x] gofmt 空、go vet 绿、TS strict/lint/format 绿、lockfile 提交；Go 1.27.4 + `go.laravel.com v0.1.1` beta 风险在 README/SPEC 标注。
 - [x] 密码 bcrypt；token/secret 不入日志；`.env.example` 只占位；JWT 独立密钥/短 exp/jti；SQL 参数化；production 不泄漏堆栈；401/403/越权测试；上传类型/大小/路径遍历测试。
 - [x] 结构化日志字段齐全（见上）；OTLP env 可配；`docker compose --profile tracing` 提供 Jaeger；metrics 从实测样本计算（非固定值）。
-- [x] `govulncheck` clean（Go 1.27.4；1.27.0/1.27.2/1.27.3 各有 stdlib 公告，故锁 1.27.4）；secret 扫描无命中（gitleaks 未装，regex 扫描替代）。
+- [x] `govulncheck` clean（Go 1.27.4；1.27.0/1.27.2/1.27.3 各有 stdlib 公告，故锁 1.27.4）；secret 扫描：本机 regex 干净，CI gitleaks-action 绿（SARIF artifact，无命中）。
 
 ## P1 / P2（记录取舍，不阻塞）
 
 - P1 已做：README 文档族、`/ready`、每 slice 自查证据、`DEPLOY-P0-SELFCHECK.md`、`P0-SELFCHECK.md`。
-- P1/P2 未做或延后：gitleaks 未安装（隐私仓库需 license 才能装）、每类框架 instrumentation 的逐 span 断言测试、S3 预签名 URL 过期验证与 Jaeger 实机联动（deploy 侧留作可选）、日志 `http_access` 行有重复 trace_id/request_id 键（JSON 解析取后者，非 P0，后续清理）、Laravel Go 目录布局未生搬 `pkg//deployments//scripts//test`（约定优先）。
+- P1/P2 未做或延后：每类框架 instrumentation 的逐 span 断言测试、S3 预签名 URL 过期验证与 Jaeger 实机联动（deploy 侧留作可选）、日志 `http_access` 行有重复 trace_id/request_id 键（JSON 解析取后者，非 P0，后续清理）、Laravel Go 目录布局未生搬 `pkg//deployments//scripts//test`（约定优先）。
 - Lighthouse / 首屏 JS gzip 基线、OpenAPI↔路由 CI 校验脚本：P2，未做，记录取舍。
 
 ## 未过项清单（诚实）
 
 1. Idempotency-Key 幂等键：未实现（P0 API 清单项）。
-2. gitleaks：本机未装，未跑（regex secret scan 已做且干净；隐私仓库装 gitleaks 需 license）。
+2. gitleaks：本机未装，但 CI 用 `gitleaks-action@v2` 已跑绿（SARIF artifact，无命中）——不再是未验证项，本机缺工具仅记为环境说明。
 3. 逐 span 断言测试：未做（instrumentation 由框架提供，仅做集成日志字段验证）。
 4. live Go backend 的端到端前端 API 调用：frontend 只用 Playwright fixtures；本次集成 curl 验证了后端响应形状与前端解析假设兼容，但未跑浏览器→真后端的全过程。
 5. Jaeger 实机联动 / S3 预签名过期：未做（可选附录）。

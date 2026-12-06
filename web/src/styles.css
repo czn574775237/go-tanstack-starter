@@ -11,7 +11,7 @@
   --muted-foreground: oklch(0.51 0.015 255);
   --border: oklch(0.911 0.008 250);
   --input: var(--border);
-  --primary: oklch(0.55 0.115 165);
+  --primary: oklch(0.54 0.115 165);
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.956 0.008 250);
   --secondary-foreground: var(--foreground);

@@ -8,6 +8,7 @@ All notable changes to this starter are recorded here. Format follows Keep a Cha
 
 - Frontend package manager is bun 1.4.4 everywhere (`oven/bun:1.4.4-alpine`, `oven-sh/setup-bun@v2`, `packageManager`, Makefile, scripts, docs); `bun.lock` replaces `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
 - Docker builds no longer depend on pnpm's `minimumReleaseAgeExclude` being copied into the build context; `bun install --frozen-lockfile` keeps installs locked and `bun audit --audit-level=high` keeps them audited.
+- Dependabot uses the `bun` ecosystem for `/web` so it can update `bun.lock` (the `npm` ecosystem cannot).
 
 ## [0.1.0] - 2026-12-06
 

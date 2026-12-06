@@ -59,7 +59,7 @@ jobs:
 
       # go:embed needs dist/client before any Go command can compile.
       - name: Hand off SPA to Go embed
-        run: mkdir -p dist && rm -rf dist/client && cp -R web/dist/client dist/client
+        run: make embed
 
       - name: Go tests (race detector)
         run: GOTOOLCHAIN=auto go test -race ./...

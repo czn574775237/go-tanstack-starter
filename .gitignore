@@ -1,0 +1,28 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+web/dist/
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Dependencies / caches
+node_modules/
+.pnpm-store/
+coverage/
+*.tsbuildinfo
+
+# Logs / OS / editors
+*.log
+.DS_Store
+.idea/
+.vscode/

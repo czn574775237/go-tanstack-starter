@@ -1,0 +1,16 @@
+.git
+.gitignore
+.github
+.env
+.env.*
+*.log
+node_modules
+**/node_modules
+web/dist
+dist
+bin
+coverage
+*.test
+*.out
+.DS_Store
+web/.verify

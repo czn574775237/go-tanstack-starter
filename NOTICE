@@ -1,0 +1,21 @@
+go-tanstack-starter
+Copyright (c) 2026 go-tanstack-starter contributors
+
+This project is licensed under the MIT License; see LICENSE.
+
+Third-party components used by this starter remain under their own licenses.
+Their licenses govern their use, not the license of this template:
+
+- Laravel Go (go.laravel.com v0.1.1) — MIT — Copyright (c) Laravel Holdings Inc.
+  https://github.com/laravel/go — https://laravel.com/go/docs
+- TanStack Start / TanStack Query — MIT — https://tanstack.com
+- shadcn/ui — MIT — https://ui.shadcn.com
+- Tailwind CSS — MIT — https://tailwindcss.com
+- Rspack — MIT — https://rspack.dev
+- React — MIT — https://react.dev
+- PostgreSQL — PostgreSQL License — https://www.postgresql.org
+- Jaeger — Apache-2.0 — https://www.jaegertracing.io
+- Go toolchain — BSD-3-Clause — https://go.dev
+
+No source from those projects is copied into this repository beyond the
+minimum configuration and integration code needed to use them.
